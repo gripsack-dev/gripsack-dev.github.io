@@ -35,6 +35,24 @@ Releases are unsigned. Both `install.sh` and `grip self-update` for release inst
 
 Keep the installed path stable: profile launchers record the absolute core location and private state path. If you move the binary, restore its location or reapply profiles using the replacement installation.
 
+## Upgrading
+
+```sh
+grip self-update --check                    # is a newer release published?
+grip self-update                            # replace a tarball install in place
+grip self-update --check --version 0.62.0   # is this exact release available here?
+```
+
+A tarball install updates itself after verifying the SHA-256 sidecar; cargo and mise installs are pointed at their manager's command. An explicit `--version` is confirmed against this platform's release asset and reported "not found" otherwise, and unreachable release metadata is an error, never "available". The new binary takes effect on the next launch.
+
+Each workspace lock records the SDK the grip that wrote it embeds. After an upgrade, the first `grip plan` or `grip apply` refuses with "captured frontend/import pins changed" and names the fix. Run it once per workspace:
+
+```sh
+grip update --refresh
+```
+
+`--refresh` rewrites only those captured definitions and the lock format: it resolves no output and moves no package pin. It also drops pins of outputs you have renamed or removed. A bare `grip update` would instead move every floating pin. Since 0.62; with 0.61, run `grip update <any one output>`.
+
 ## Runtime prerequisites
 
 - **Evaluation:** the core provisions a pinned, SHA-256-verified Deno runtime when needed. First use needs download access unless that runtime is already available or deliberately supplied through `GRIPSACK_DENO`.

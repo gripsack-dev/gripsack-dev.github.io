@@ -77,6 +77,14 @@ private paths or command details before sharing them.
 
 I/O failures name the path, the output and its declaration: a command path missing from an artifact, a raw filesystem error, or a dangling symlink above a destination, which is reported as a conflict. Diagnostics name the output they belong to. When you wrap a declaration in your own helper function (for example `release("hunk", ...)`), the span points at the call site of the helper, not inside it. A refused Conda closure names the file that needs the missing library. Diagnostics are logged with their code and span, and `grip check --json` carries their labels.
 
+Gripsack lets one lifecycle command at a time change a home. A command that has to wait for another says so on stderr and then blocks until the lock is free:
+
+```text
+waiting for the gripsack lock (held by pid 4242: grip update)…
+```
+
+The holder is advisory (it names the process that last recorded itself). Managed launchers wait silently so that tools they run see clean output.
+
 ## For agents
 
 The [debugging skill](https://github.com/gripsack-dev/gripsack/tree/{release_source}/skills/gripsack-debug)
