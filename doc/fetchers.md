@@ -31,6 +31,10 @@ A missing repository-local source fails that output, not the whole survey: the o
 
 `grip update` resolves and verifies sources, records complete platform-keyed pins and captures frontend/import identities. It does not run activation hooks or deploy destinations. Review the lock diff before the next frozen consumer.
 
+`grip update OUTPUT` moves only the named outputs' pins. `grip update --refresh` moves none: it re-captures the SDK and imported definitions, which is what a new grip asks for on its first plan ([upgrading](install.md#upgrading)).
+
+Every lock write (bare, targeted or `--refresh`) drops pins of outputs this evaluation no longer declares as a package or service, and reports each as `NAME (PLATFORM) … removed: output no longer declared`; `--check` lists them without writing. Only this machine's os/arch resolutions are pruned. Another platform's entry may belong to a machine that still declares the output, so it is left for that machine's next update.
+
 A Pixi survey privately reads both declared inputs and verifies the selected archives without retaining new inputs or writing either lockfile. `grip update` retains the manifest, external lock and verified archives and records their identities in `gripsack.lock`. It does not re-solve or rewrite the external lock. Use your Pixi workflow first when you intend to change packages.
 
 For Conda and Pixi, a build and a lock protect different things. An unchanged `grip update` followed by `grip gc` leaves the path returned by the last build usable. If an update fails on another output before publishing the new lock, the old lock keeps its previously retained archives. After a successful update, GC may collect archives no longer needed by any lock or build.

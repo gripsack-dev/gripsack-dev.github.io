@@ -61,7 +61,7 @@ grip gc --dry-run
 There is no approval step. Workspace code is evaluated in a sandboxed Deno with no environment, network or subprocess access, over a captured copy of the repository. Editing a file in your own repository never invalidates anything.
 
 - **Local repositories are trusted.** Running `grip` on a repository on your disk is consent.
-- **A remote repository is trusted on first use.** `grip ... --repo <git url>` asks once per origin URL, showing what the repository declares. Later commits from the same origin do not ask again. Spellings of one origin (trailing slash, `.git`, embedded credentials) are one record.
+- **A remote repository is trusted on first use.** `grip ... --repo <git url>` asks once per origin URL, showing what the repository declares. By then the repository has only been evaluated in grip's sandbox; nothing has been fetched or written outside grip's cache. Later commits from the same origin do not ask again. Spellings of one origin (trailing slash, `.git`, embedded credentials) are one record.
 - **The plan is the guardrail.** `grip plan` lists what is new since the last apply of that repository: hook bodies, fetch domains and destinations outside `~`. `grip apply` shows the same list and asks for confirmation on a terminal, but only when such items are new. Without a terminal it refuses unless you pass `--yes`.
 
 ```sh
@@ -93,7 +93,7 @@ Hooks have durable intents. An interrupted delivery can run again under the same
 
 A Linux GNU package may declare `hostRuntime: { libraryDirectories: [...] }`. Those directories are trusted host input: review who controls them. They are package-scoped and never widen what the evaluator or other packages can see.
 
-Each time a launcher runs, it checks only the command being run against its sealed, hash-addressed payload, and refuses a tampered executable. It no longer re-hashes every package or walks every file, which makes an exec of a 30-package environment about three times faster (roughly 190 ms to 55 ms). The rest of a payload is covered by `grip store-verify`, which detects tampering anywhere in a retained payload; `grip store-verify --repair` removes corrupt paths so the next apply fetches them again. `grip gc` and repair also remove sealed read-only trees.
+Each time a launcher runs, it checks only the command being run against its sealed, hash-addressed payload, and refuses a tampered executable. It no longer re-hashes every package or walks every file, which makes an exec of a 30-package environment about three times faster (roughly 190 ms to 55 ms). The rest of a payload is covered by `grip store-verify`, which detects tampering anywhere in a retained payload; `grip store-verify --repair` removes corrupt paths so the next apply fetches them again. It prints each phase on stderr (`verifying N generations…`, `verifying N native store roots…`) and ends with one line on stdout: `store: ok (474 entries verified)`, or the number of problems and repairs. `grip gc` and repair also remove sealed read-only trees.
 
 Managed launchers embed the absolute path of the installed core and its private state directory. If you move the binary, reapply with the new one rather than editing launchers. Run as the UID that owns the state; placing a launcher in `/usr/local/bin` does not make the store multi-user.
 

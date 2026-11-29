@@ -74,20 +74,22 @@ grip check                         # validate workspace declarations
 grip plan [PROFILE...]             # prepare selected profile changes
 grip apply [PROFILE...]            # deploy selected profiles
 grip build OUTPUT --json           # realize a native package output
-grip run --env ENV -- COMMAND       # run in a selected environment
-grip shell ENV                     # open its interactive shell
+grip run --env ENV -- COMMAND       # run in a selected environment, in this directory
+grip shell ENV                     # open its interactive shell, in this directory
 grip task list                     # list manual tasks
 grip task plan NAME                # inspect one invocation graph
 grip task run NAME                 # run prerequisites, steps and checks
 grip task status INVOCATION_ID      # read retained status
 grip task log INVOCATION_ID         # read retained output
-grip update                        # refresh source/frontend/import pins
+grip update [OUTPUT...]            # refresh source/frontend/import pins
+grip update --refresh              # re-pin the embedded SDK only, after a new grip
 grip update --check                # survey without lock/source publication
 grip generations                   # list retained generations
 grip rollback [N]                  # restore a retained generation
 grip gc --dry-run                  # preview native reclamation
 grip why-owns PATH                 # inspect destination ownership
 grip doctor                        # inspect runtime/frontend selection
+grip self-update [--check]         # update a tarball install in place
 grip trust list                    # remote origins trusted on first use
 grip trust remove URL              # forget one; its next use asks again
 grip hooks list                    # inspect durable hook outcomes
