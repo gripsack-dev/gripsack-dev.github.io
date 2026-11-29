@@ -64,9 +64,12 @@
     <a href="#a-coherent-conda-toolchain">A coherent Conda toolchain</a>
     <a href="#hash-pinned-python-wheels">Hash-pinned Python wheels</a>
     <a href="#activation-scripts-gcc-and-abi">Activation scripts, gcc and ABI</a>
+    <a href="#a-gcc-toolchain">A GCC toolchain</a>
+    <a href="#abi-selection">ABI selection</a>
     <a href="#solve-baselines">Solve baselines</a>
     <a href="#import-a-pixi-lock-explicitly">Import a Pixi lock explicitly</a>
     <a href="#typed-artifact-environment-values">Typed artifact environment values</a>
+    <a href="#run-where-you-work">Run where you work</a>
     <a href="#personal-launchers">Personal launchers</a>
     <a href="#generations-and-rollback">Generations and rollback</a>
   </div>
@@ -124,8 +127,50 @@ grip apply personal
 <p>Some Conda packages ship <code>etc/conda/activate.d/*.sh</code> scripts (libxml2-16 through clang, llvm and lxml; libglib through matplotlib). Gripsack admits <strong>export-only</strong> scripts and never executes them: a deterministic shell-subset interpreter evaluates the exports from the verified installed prefix with ambient variables unset. The resulting variables apply in profile shells, in <code>grip run</code> and tasks, and in command wrappers (the declaring environment overrides them). They are named when the package is built.</p>
 <p>Everything else is still refused, naming the script and the packages that require it: scripts outside the subset, <code>pre-link</code>, <code>post-link</code> and <code>pre-unlink</code> scripts, and non-<code>.sh</code> activation files.</p>
 <p>conda <code>gcc</code> and <code>gxx</code> environments work. Files under a <code>sysroot/</code> target tree are not scanned as host executables, and a refused system library names the file that needs it.</p>
+<h2 id="a-gcc-toolchain">A GCC toolchain</h2>
+<p>A modern compiler as a project environment keeps the system compiler the default. This complete workspace provides GCC 15, CMake and Ninja:</p>
+<!-- example: examples/workspaces/18-conda-cxx-toolchain/gripsack.ts -->
+
+<pre><code class="language-typescript">// A modern GCC as a project environment: the system compiler stays the
+// default, and `grip run --repo &lt;this repo&gt; --env cpp -- g++ main.cpp` (or
+// `grip shell cpp`) uses GCC 15 in whichever directory you call it from.
+//
+// The sysroot pins the glibc that compiled programs link against. Keep it at
+// or above your host's glibc when that is ≥ 2.34: an older sysroot makes
+// `g++` fail to link with &quot;undefined reference to dladdr@GLIBC_2.2.5&quot;, and
+// `grip check` warns (W301). Built binaries then need that glibc to run.
+import {
+  conda, defineWorkspace, environment, pkg, provider, targetPlatform, workspace,
+} from &quot;@gripsack/core&quot;;
+
+const target = targetPlatform({ os: &quot;linux&quot;, arch: &quot;x86_64&quot; });
+const glibc = &quot;2.39&quot;; // Ubuntu 24.04
+
+const toolchain = pkg(&quot;cpp-toolchain&quot;, {
+  producer: provider(conda.environment({
+    channels: [&quot;conda-forge&quot;],
+    packages: { gcc: &quot;15.*&quot;, gxx: &quot;15.*&quot;, cmake: &quot;*&quot;, ninja: &quot;*&quot;, &quot;sysroot_linux-64&quot;: `${glibc}.*` },
+    systemRequirements: { libc: { family: &quot;glibc&quot;, version: glibc }, linux: &quot;4.18&quot; },
+  })),
+  commands: { gcc: &quot;bin/gcc&quot;, &quot;g++&quot;: &quot;bin/g++&quot;, cmake: &quot;bin/cmake&quot;, ninja: &quot;bin/ninja&quot; },
+  target,
+  layout: { kind: &quot;prefix_materialized&quot; },
+});
+
+export default defineWorkspace(() =&gt; workspace({
+  outputs: [toolchain, environment(&quot;cpp&quot;, { packages: [&quot;cpp-toolchain&quot;], target, env: { CC: &quot;gcc&quot;, CXX: &quot;g++&quot; } })],
+}));
+</code></pre>
+<pre><code class="language-sh">grip update
+cd ~/src/project
+grip run --repo ~/env --env cpp -- g++ -std=c++23 main.cpp
+grip shell --repo ~/env cpp
+</code></pre>
+<p>The <code>sysroot_linux-64</code> pin fixes the glibc that compiled programs link against. Keep it at or above the host's glibc when that is 2.34 or newer (Ubuntu 24.04 and current WSL ship 2.39). With an older sysroot the environment realizes, but <code>g++ main.cpp</code> fails to link with <code>undefined reference to dladdr@GLIBC_2.2.5</code>; <code>grip check</code>, <code>grip run</code> and <code>grip shell</code> warn about that lock (W301, never an error) and name the pin that fixes it. Programs built this way need that glibc to run.</p>
+<p>Language servers such as clangd do not see an environment that is not on <code>PATH</code>. Point them at the toolchain's headers explicitly, for example through a clangd config written by a <code>post_link</code> hook.</p>
+<h2 id="abi-selection">ABI selection</h2>
 <p>An environment whose target omits <code>abi</code> admits ABI-specific members, such as an <code>abi: "gnu"</code> package that needs <code>hostRuntime</code>. An environment that declares an ABI still requires it exactly.</p>
-<p>Source distributions, editable packages, executable startup files (<code>.pth</code>, <code>sitecustomize</code>, <code>usercustomize</code>) and arbitrary wheel <code>.data/scripts</code> are unsupported. Standard metadata-declared console entrypoints are supported. Missing dependencies are not resolved during installation, and package installation scripts are not executed. See <a href="../docs/sharing.html#conda-and-wheel-reconstruction">native sharing</a> for the offline transfer boundary and the <a href="https://github.com/gripsack-dev/gripsack/blob/78316288ccbf84f30fd819d525b35e2c15ab72c6/typescript/README.md">exact SDK reference</a> for authoring details.</p>
+<p>Source distributions, editable packages, executable startup files (<code>.pth</code>, <code>sitecustomize</code>, <code>usercustomize</code>) and arbitrary wheel <code>.data/scripts</code> are unsupported. Standard metadata-declared console entrypoints are supported. Missing dependencies are not resolved during installation, and package installation scripts are not executed. See <a href="../docs/sharing.html#conda-and-wheel-reconstruction">native sharing</a> for the offline transfer boundary and the <a href="https://github.com/gripsack-dev/gripsack/blob/818a021f12092a2f6553ec6fad66e30b2dd66466/typescript/README.md">exact SDK reference</a> for authoring details.</p>
 <h2 id="solve-baselines">Solve baselines</h2>
 <p><code>systemRequirements</code> fixes the libc and kernel baseline the solve assumes. Without one, <code>grip update</code> measures the host it runs on. The recorded baseline is checked again on every host that runs the result, together with CPU and runtime requirements. A baseline is not a guarantee that every selected archive runs on every distribution.</p>
 <p>Keep required libraries in the complete closure. A successful version command alone does not prove editor, language-server or graphical behavior. Exercise the actual consumer on the host where you deploy it.</p>
@@ -161,8 +206,19 @@ export default defineWorkspace(() =&gt; workspace({ inputs, outputs: [tools, sea
 <p><code>grip update</code> imports the selected lock; it does <strong>not</strong> run Pixi, upgrade packages or rewrite <code>pixi.lock</code>. To change the solve, update the manifest/lock with your Pixi workflow first, review them, run <code>grip update</code>, then review the resulting lock change. Frozen consumers refuse changed imported inputs until that explicit update. Gripsack's import and materialization do not require a <code>pixi</code> executable on <code>PATH</code>.</p>
 <h2 id="typed-artifact-environment-values">Typed artifact environment values</h2>
 <p>Since core 0.56.0, <code>artifact(output, selector)</code> in an environment's <code>env</code> values expands version and platform tokens against the <strong>referenced package's</strong> locked source. For example, <code>artifact("tool", "tool-{version.bare}/lib")</code> selects that package's concrete library directory, not a directory derived from another package's version. The same rule applies in command env and cwd, as well as exec arguments; see <a href="../docs/tasks.html#typed-artifact-selectors">typed command selectors</a>. In 0.55, command and environment artifact selectors were literal.</p>
-<p>Use <code>lit(...)</code> for literal environment text; it does not interpolate release tokens. Missing required versions, unknown tokens and unsafe expanded paths fail with declaration provenance. Filesystem selection checks canonical containment, including working directories; <code>"."</code> remains the whole-artifact selector.</p>
+<p>A plain string in an <code>env</code> map (<code>environment</code>, <code>exec</code>, <code>runBash</code>, or the fluent <code>.env(name, value)</code>) is literal text, the same as <code>lit(...)</code>; since 0.61 both emit identical IR. A value that is neither a string nor a typed argument is refused, naming the key and the accepted forms. Literal text does not interpolate release tokens. Missing required versions, unknown tokens and unsafe expanded paths fail with declaration provenance. Filesystem selection checks canonical containment, including working directories; <code>"."</code> remains the whole-artifact selector.</p>
 <p>Plans expose concrete selectors from the lock without fetching or checking their existence. Retained launchers and portable environment bindings keep concrete values rather than re-expanding against a newer workspace. Import preserves the meaning of historical literal selectors too.</p>
+<h2 id="run-where-you-work">Run where you work</h2>
+<p><code>grip run</code> and <code>grip shell</code> start in the directory you call them from, so an environment declared in one repository serves projects anywhere:</p>
+<pre><code class="language-sh">cd ~/src/project
+grip run --repo ~/dotfiles --env cpp -- g++ main.cpp       # compiles ./main.cpp
+grip shell --repo ~/dotfiles cpp                          # a shell here, with GCC 15 first on PATH
+grip run --repo ~/dotfiles --env cpp --cwd ~/src/other -- make
+</code></pre>
+<p><code>--cwd &lt;dir&gt;</code> picks another directory; a missing one is refused before anything is evaluated or realized. Without <code>--repo</code> the repository is the current directory, as before. <code>grip task</code> still runs in the checkout. Before 0.61, <code>--repo</code> runs started in the workspace root.</p>
+<p><code>grip shell</code> and an interactive <code>grip run</code> take the terminal for the child and give it back when it exits, including under an outer job-control shell such as interactive bash; since 0.62 neither leaves grip stopped. A small shell function makes the environment a command:</p>
+<pre><code class="language-sh">cppenv() { grip shell --repo ~/dotfiles cpp &quot;$@&quot;; }
+</code></pre>
 <h2 id="personal-launchers">Personal launchers</h2>
 <p>A profile's <code>launchers.directory</code> and <code>launchers.commands</code> are explicit. Only uniquely resolved exports from its selected environment become launchers; missing or ambiguous commands fail before mutation. Add the chosen directory to your shell, editor or SSH session's <code>PATH</code> yourself. Gripsack does not modify those programs' environments implicitly.</p>
 <p>Launchers use the absolute installed core path and retained private state. They re-admit the package/runtime contract on invocation. Keep both available; if the binary moves, restore it or reapply using the replacement core. Do not hand-edit generated launchers.</p>
@@ -177,7 +233,7 @@ export default defineWorkspace(() =&gt; workspace({ inputs, outputs: [tools, sea
   <a href="https://github.com/gripsack-dev">gripsack-dev</a>
   <a href="https://github.com/gripsack-dev/gripsack">source</a>
   <a href="../index.html">home</a>
-  <span class="fversion">v0.60.0</span>
+  <span class="fversion">v0.62.0</span>
 </footer>
 </main>
 </div>

@@ -207,7 +207,7 @@ grip gc --dry-run
 <p>There is no approval step. Workspace code is evaluated in a sandboxed Deno with no environment, network or subprocess access, over a captured copy of the repository. Editing a file in your own repository never invalidates anything.</p>
 <ul>
 <li><strong>Local repositories are trusted.</strong> Running <code>grip</code> on a repository on your disk is consent.</li>
-<li><strong>A remote repository is trusted on first use.</strong> <code>grip ... --repo &lt;git url&gt;</code> asks once per origin URL, showing what the repository declares. Later commits from the same origin do not ask again. Spellings of one origin (trailing slash, <code>.git</code>, embedded credentials) are one record.</li>
+<li><strong>A remote repository is trusted on first use.</strong> <code>grip ... --repo &lt;git url&gt;</code> asks once per origin URL, showing what the repository declares. By then the repository has only been evaluated in grip's sandbox; nothing has been fetched or written outside grip's cache. Later commits from the same origin do not ask again. Spellings of one origin (trailing slash, <code>.git</code>, embedded credentials) are one record.</li>
 <li><strong>The plan is the guardrail.</strong> <code>grip plan</code> lists what is new since the last apply of that repository: hook bodies, fetch domains and destinations outside <code>~</code>. <code>grip apply</code> shows the same list and asks for confirmation on a terminal, but only when such items are new. Without a terminal it refuses unless you pass <code>--yes</code>.</li>
 </ul>
 <pre><code class="language-sh">grip trust list
@@ -226,7 +226,7 @@ grip plan
 <p>Hooks have durable intents. An interrupted delivery can run again under the same intent id, so write idempotent hooks. Failed intents are not retried automatically. See <a href="../docs/tasks.html">tasks and checks</a>.</p>
 <h2 id="host-libraries-and-launchers">Host libraries and launchers</h2>
 <p>A Linux GNU package may declare <code>hostRuntime: { libraryDirectories: [...] }</code>. Those directories are trusted host input: review who controls them. They are package-scoped and never widen what the evaluator or other packages can see.</p>
-<p>Each time a launcher runs, it checks only the command being run against its sealed, hash-addressed payload, and refuses a tampered executable. It no longer re-hashes every package or walks every file, which makes an exec of a 30-package environment about three times faster (roughly 190 ms to 55 ms). The rest of a payload is covered by <code>grip store-verify</code>, which detects tampering anywhere in a retained payload; <code>grip store-verify --repair</code> removes corrupt paths so the next apply fetches them again. <code>grip gc</code> and repair also remove sealed read-only trees.</p>
+<p>Each time a launcher runs, it checks only the command being run against its sealed, hash-addressed payload, and refuses a tampered executable. It no longer re-hashes every package or walks every file, which makes an exec of a 30-package environment about three times faster (roughly 190 ms to 55 ms). The rest of a payload is covered by <code>grip store-verify</code>, which detects tampering anywhere in a retained payload; <code>grip store-verify --repair</code> removes corrupt paths so the next apply fetches them again. It prints each phase on stderr (<code>verifying N generations…</code>, <code>verifying N native store roots…</code>) and ends with one line on stdout: <code>store: ok (474 entries verified)</code>, or the number of problems and repairs. <code>grip gc</code> and repair also remove sealed read-only trees.</p>
 <p>Managed launchers embed the absolute path of the installed core and its private state directory. If you move the binary, reapply with the new one rather than editing launchers. Run as the UID that owns the state; placing a launcher in <code>/usr/local/bin</code> does not make the store multi-user.</p>
 <h2 id="what-is-not-covered">What is not covered</h2>
 <ul>
@@ -242,7 +242,7 @@ grip plan
   <a href="https://github.com/gripsack-dev">gripsack-dev</a>
   <a href="https://github.com/gripsack-dev/gripsack">source</a>
   <a href="../index.html">home</a>
-  <span class="fversion">v0.60.0</span>
+  <span class="fversion">v0.62.0</span>
 </footer>
 </main>
 </div>

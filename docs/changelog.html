@@ -61,6 +61,8 @@
   </details>
   <span class="rail-head">on this page</span>
   <div class="rail-toc">
+    <a href="#0620-upgrades-without-lock-traps-and-a-store-that-says-what-its-doing">0.62.0 — Upgrades without lock traps, and a store that says what it's doing</a>
+    <a href="#0610-project-environments-where-you-work-and-an-upgrade-gate">0.61.0 — Project environments where you work, and an upgrade gate</a>
     <a href="#0600-upgrading-from-058-works-again">0.60.0 — Upgrading from 0.58 works again</a>
     <a href="#0590-no-approval-step-fast-launchers-wider-conda">0.59.0 — No approval step, fast launchers, wider Conda</a>
     <a href="#0580-durable-journal-evidence">0.58.0 — Durable journal evidence</a>
@@ -81,7 +83,26 @@
 <p class="doc-eyebrow">Gripsack / documentation</p>
 <article class="md">
 <h1 id="whats-new">What's new</h1>
-<p>User-visible changes per release. The <a href="https://github.com/gripsack-dev/gripsack/blob/78316288ccbf84f30fd819d525b35e2c15ab72c6/CHANGELOG.md">full changelog</a> and <a href="https://github.com/gripsack-dev/gripsack/releases">release downloads</a> live with the source. This site documents core <strong>0.60.0</strong>.</p>
+<p>User-visible changes per release. The <a href="https://github.com/gripsack-dev/gripsack/blob/818a021f12092a2f6553ec6fad66e30b2dd66466/CHANGELOG.md">full changelog</a> and <a href="https://github.com/gripsack-dev/gripsack/releases">release downloads</a> live with the source. This site documents core <strong>0.62.0</strong>.</p>
+<h2 id="0620-upgrades-without-lock-traps-and-a-store-that-says-what-its-doing">0.62.0 — Upgrades without lock traps, and a store that says what it's doing</h2>
+<ul>
+<li><strong><code>grip shell</code> exits cleanly.</strong> Leaving <code>grip shell</code> (or <code>grip run --env … -- bash -i</code>) from a job-control shell left grip stopped (<code>[1]+ Stopped grip shell …</code>), with the terminal unrestored and the run's store lease held. An intermittent "Stopped" when the shell started is fixed too. <a href="../docs/environments.html#run-where-you-work">Run where you work</a>.</li>
+<li><strong>One step after installing a new grip.</strong> <code>grip update --refresh</code> re-pins the SDK this grip embeds in <code>gripsack.lock</code> and nothing else: it resolves no output and moves no package pin. The refusal on the first <code>plan</code>/<code>apply</code> after an upgrade names it. <a href="../docs/install.html#upgrading">Upgrading</a>.</li>
+<li><strong>Renamed or removed outputs leave the lock.</strong> Every <code>grip update</code> (bare, for one output, or <code>--refresh</code>) drops pins of outputs that are no longer declared, and <code>--check</code> lists them. Only this machine's platform entries are pruned. <a href="../docs/fetchers.html#update-deliberately">Update deliberately</a>.</li>
+<li><strong>No more silent waits.</strong> A command that waits for another grip says so: <code>waiting for the gripsack lock (held by pid 4242: grip update)…</code>. <code>grip store-verify</code> names what it is scanning and ends with a summary line. Managed launchers still wait quietly. <a href="../docs/runs.html#diagnostics">Diagnostics</a>.</li>
+<li><code>grip gc</code> and rollback work again on homes that still keep a generation written before 2026-09-27; every <code>gc</code> there failed with <code>data did not match any variant of untagged enum Wire</code>.</li>
+<li>The first-use prompt for a <code>--repo &lt;git url&gt;</code> says the repository was evaluated in grip's sandbox and nothing was fetched or written outside grip's cache. <a href="../docs/safety.html#trust-and-review">Trust and review</a>.</li>
+<li><strong>Upgrade safety.</strong> The release's upgrade gate also repairs a store entry the previous release wrote and requires the next apply to restore it, and the candidate's first apply runs without <code>--yes</code>. A checked-in corpus of the metadata 0.61.0 persisted fails the build if this release decodes, re-encodes or hashes any of it differently.</li>
+</ul>
+<h2 id="0610-project-environments-where-you-work-and-an-upgrade-gate">0.61.0 — Project environments where you work, and an upgrade gate</h2>
+<ul>
+<li><strong><code>grip run</code> / <code>grip shell</code> start in your directory.</strong> With <code>--repo</code>, they used to run in the workspace root; now <code>grip run --repo ~/dotfiles --env cpp -- g++ main.cpp</code> compiles <code>./main.cpp</code>. <code>--cwd &lt;dir&gt;</code> picks another directory, and a missing one is refused before anything is evaluated. Without <code>--repo</code> nothing changes; <code>grip task</code> still runs in the checkout. <a href="../docs/environments.html#run-where-you-work">Run where you work</a>.</li>
+<li><strong>Plain strings in <code>env</code>.</strong> <code>environment({ env: { CC: "gcc" } })</code> works, as do <code>exec</code>/<code>runBash</code> env maps and the fluent <code>.env(name, value)</code>; the emitted IR is byte-identical to <code>lit("gcc")</code>. Anything else is refused naming the key and the accepted forms. <a href="../docs/environments.html#typed-artifact-environment-values">Literal values</a>.</li>
+<li><strong>C/C++ toolchains: a warning before the link error.</strong> A Conda <code>gcc</code>/<code>gxx</code> environment locked with a <code>sysroot_linux-64</code> older than glibc 2.34 realizes on a newer host but <code>g++ main.cpp</code> fails with <code>undefined reference to dladdr@GLIBC_2.2.5</code>. <code>grip check</code>, <code>run</code> and <code>shell</code> warn (W301) and name the pin that fixes it. <a href="../docs/environments.html#a-gcc-toolchain">A GCC 15 toolchain</a>.</li>
+<li><code>grip self-update --check --version X.Y.Z</code> confirms the version against this platform's release asset and says "not found" instead of announcing a version that was never published. <a href="../docs/install.html#upgrading">Upgrading</a>.</li>
+<li>A grip built from source no longer evaluates with a stale SDK left by a release of the same version.</li>
+<li><strong>Upgrade gate.</strong> The release smoke installs the previous release, applies a workspace with a release package, a Conda environment, a managed launcher and copied, linked and managed-block files over two generations, then swaps in the candidate. It must plan no changes, apply as a no-op, run the launcher, pass <code>store-verify</code>, roll back and <code>gc</code>.</li>
+</ul>
 <h2 id="0600-upgrading-from-058-works-again">0.60.0 — Upgrading from 0.58 works again</h2>
 <ul>
 <li><strong>Upgrade fix.</strong> After upgrading to 0.59, a store written by an earlier release made <code>grip check</code>, <code>plan</code> and <code>apply</code> fail for workspaces with Conda or Pixi packages ("same package identity names a different producer/runtime/command receipt"). Package reuse now compares only the fields that define a package; the system-library detail 0.59 records is measured again from the hash-pinned prefix and no longer decides reuse. Upgrade in place; no store cleanup is needed.</li>
@@ -180,7 +201,7 @@
   <a href="https://github.com/gripsack-dev">gripsack-dev</a>
   <a href="https://github.com/gripsack-dev/gripsack">source</a>
   <a href="../index.html">home</a>
-  <span class="fversion">v0.60.0</span>
+  <span class="fversion">v0.62.0</span>
 </footer>
 </main>
 </div>

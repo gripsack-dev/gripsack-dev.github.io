@@ -63,6 +63,7 @@
   <div class="rail-toc">
     <a href="#supported-platforms">Supported platforms</a>
     <a href="#install-the-binary">Install the binary</a>
+    <a href="#upgrading">Upgrading</a>
     <a href="#runtime-prerequisites">Runtime prerequisites</a>
     <a href="#editor-support-and-frontend-selection">Editor support and frontend selection</a>
     <a href="#first-workspace">First workspace</a>
@@ -78,9 +79,9 @@
 <h2 id="supported-platforms">Supported platforms</h2>
 <p>The supported hosts are <strong>Linux x86_64 and WSL2's Linux environment</strong>. Native Windows, macOS and ARM are outside the current support scope. Package ABI, libc/kernel requirements and actual runtime dependencies still need to match the receiving host.</p>
 <h2 id="install-the-binary">Install the binary</h2>
-<p>Download the <a href="https://github.com/gripsack-dev/gripsack/releases/tag/core-v0.60.0">selected core release</a> into a versioned user directory:</p>
+<p>Download the <a href="https://github.com/gripsack-dev/gripsack/releases/tag/core-v0.62.0">selected core release</a> into a versioned user directory:</p>
 <pre><code class="language-sh">set -eu
-version=0.60.0
+version=0.62.0
 asset=&quot;gripsack-$version-x86_64-unknown-linux-musl.tar.gz&quot;
 base=&quot;https://github.com/gripsack-dev/gripsack/releases/download/core-v$version&quot;
 work=$(mktemp -d)
@@ -99,6 +100,16 @@ grip --version
 installation intact rather than replacing a binary used by managed launchers.</p>
 <p>Releases are unsigned. Both <code>install.sh</code> and <code>grip self-update</code> for release installs verify the tarball against the release's SHA-256 sidecar before replacement. That detects a corrupt download; it is not an independent publisher signature.</p>
 <p>Keep the installed path stable: profile launchers record the absolute core location and private state path. If you move the binary, restore its location or reapply profiles using the replacement installation.</p>
+<h2 id="upgrading">Upgrading</h2>
+<pre><code class="language-sh">grip self-update --check                    # is a newer release published?
+grip self-update                            # replace a tarball install in place
+grip self-update --check --version 0.62.0   # is this exact release available here?
+</code></pre>
+<p>A tarball install updates itself after verifying the SHA-256 sidecar; cargo and mise installs are pointed at their manager's command. An explicit <code>--version</code> is confirmed against this platform's release asset and reported "not found" otherwise, and unreachable release metadata is an error, never "available". The new binary takes effect on the next launch.</p>
+<p>Each workspace lock records the SDK the grip that wrote it embeds. After an upgrade, the first <code>grip plan</code> or <code>grip apply</code> refuses with "captured frontend/import pins changed" and names the fix. Run it once per workspace:</p>
+<pre><code class="language-sh">grip update --refresh
+</code></pre>
+<p><code>--refresh</code> rewrites only those captured definitions and the lock format: it resolves no output and moves no package pin. It also drops pins of outputs you have renamed or removed. A bare <code>grip update</code> would instead move every floating pin. Since 0.62; with 0.61, run <code>grip update &lt;any one output&gt;</code>.</p>
 <h2 id="runtime-prerequisites">Runtime prerequisites</h2>
 <ul>
 <li><strong>Evaluation:</strong> the core provisions a pinned, SHA-256-verified Deno runtime when needed. First use needs download access unless that runtime is already available or deliberately supplied through <code>GRIPSACK_DENO</code>.
@@ -120,7 +131,7 @@ installation intact rather than replacing a binary used by managed launchers.</p
   <a href="https://github.com/gripsack-dev">gripsack-dev</a>
   <a href="https://github.com/gripsack-dev/gripsack">source</a>
   <a href="../index.html">home</a>
-  <span class="fversion">v0.60.0</span>
+  <span class="fversion">v0.62.0</span>
 </footer>
 </main>
 </div>

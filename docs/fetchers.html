@@ -132,6 +132,8 @@ grip update
 <p><code>--check</code> surveys without publishing sources or writing <code>gripsack.lock</code>. Exit 0 means complete/current, 1 means complete with changes, and 2 means incomplete or operational failure. Network access, evaluator provisioning and run logging can still occur.</p>
 <p>A missing repository-local source fails that output, not the whole survey: the other selected outputs still report whether they would change. An unreadable lock is different; the survey cannot start.</p>
 <p><code>grip update</code> resolves and verifies sources, records complete platform-keyed pins and captures frontend/import identities. It does not run activation hooks or deploy destinations. Review the lock diff before the next frozen consumer.</p>
+<p><code>grip update OUTPUT</code> moves only the named outputs' pins. <code>grip update --refresh</code> moves none: it re-captures the SDK and imported definitions, which is what a new grip asks for on its first plan (<a href="../docs/install.html#upgrading">upgrading</a>).</p>
+<p>Every lock write (bare, targeted or <code>--refresh</code>) drops pins of outputs this evaluation no longer declares as a package or service, and reports each as <code>NAME (PLATFORM) … removed: output no longer declared</code>; <code>--check</code> lists them without writing. Only this machine's os/arch resolutions are pruned. Another platform's entry may belong to a machine that still declares the output, so it is left for that machine's next update.</p>
 <p>A Pixi survey privately reads both declared inputs and verifies the selected archives without retaining new inputs or writing either lockfile. <code>grip update</code> retains the manifest, external lock and verified archives and records their identities in <code>gripsack.lock</code>. It does not re-solve or rewrite the external lock. Use your Pixi workflow first when you intend to change packages.</p>
 <p>For Conda and Pixi, a build and a lock protect different things. An unchanged <code>grip update</code> followed by <code>grip gc</code> leaves the path returned by the last build usable. If an update fails on another output before publishing the new lock, the old lock keeps its previously retained archives. After a successful update, GC may collect archives no longer needed by any lock or build.</p>
 <p>If <code>source.package</code> names a bundle that is not imported here, run <code>grip package import --bundle &lt;path&gt;</code> first; <code>grip update</code> cannot fetch it. If the signed environment is already imported but its local command projection is missing, run <code>grip update</code> to create that projection. <code>--check</code> does neither.</p>
@@ -158,7 +160,7 @@ grip update
   <a href="https://github.com/gripsack-dev">gripsack-dev</a>
   <a href="https://github.com/gripsack-dev/gripsack">source</a>
   <a href="../index.html">home</a>
-  <span class="fversion">v0.60.0</span>
+  <span class="fversion">v0.62.0</span>
 </footer>
 </main>
 </div>
