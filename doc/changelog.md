@@ -7,6 +7,7 @@ User-visible changes per release. The [full changelog](https://github.com/gripsa
 - **`` sh`…` `` for host-shell hooks.** Hooks that drive host tools (an editor CLI, `claude mcp add`, `jq` over your own settings) no longer need a pinned Bash package or an inline `exec(["/bin/sh", "-c", script])` string. An `sh` body runs on the host's `/bin/sh` with `-e -u`, because POSIX `sh` has no `pipefail`, and the plan prints the command. The body is dedented, interpolation is rejected, and values arrive through typed `.env()`. `.with(packageCommand(...))` pins an interpreter instead. [Host shell hooks](tasks.md#host-shell-hooks).
 - **Bash syntax errors stop `apply` before anything is linked.** Every `bash` hook and file-check body is parsed with `bash -n` (extglob enabled) before the generation flips. A syntax error refuses the apply, leaves your files and the current generation untouched, and points at the line in `gripsack.ts`. `grip plan` and `grip check` still run nothing. [Literal Bash bodies](tasks.md#literal-bash-bodies).
 - **Strict mode, relaxed on purpose.** The docs now show how a body relaxes the fixed strict mode visibly (`set +e`, `cmd || true`), and recommend keeping long scripts as repository files with a `pre_flip` `sh -n` check. [Host shell hooks](tasks.md#host-shell-hooks).
+- **Security.** Workspace-sharing signatures move to `ed25519-dalek` 3.0 on `curve25519-dalek` 5.1, fixing [RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620).
 
 ## 0.62.0 — Upgrades without lock traps, and a store that says what it's doing
 
