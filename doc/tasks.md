@@ -129,7 +129,49 @@ Locks coordinate declared effects; they do not grant execution authority or infe
 
 `hostPath("~/...")` as a command working directory expands `~` like a file destination does, instead of failing at apply.
 
-Use typed `packageCommand`, `lit` and explicit `env`/`argv` values for commands. A `runBash` body requires a declared package-command interpreter; it does not discover ambient Bash. Host executable commands are explicit trusted host execution, not sealed package-closure proof. Consult the [SDK command reference](https://github.com/gripsack-dev/gripsack/blob/{release_source}/typescript/README.md) for shell bodies and task postconditions.
+Use typed `packageCommand`, `lit` and explicit `env`/`argv` values for commands. An `` sh`…` `` body runs on the declared host `/bin/sh`. A `runBash` body requires a declared package-command interpreter; neither discovers a shell on `PATH`. Host executable commands are explicit trusted host execution, not sealed package-closure proof. Consult the [SDK command reference](https://github.com/gripsack-dev/gripsack/blob/{release_source}/typescript/README.md) for shell bodies and task postconditions.
+
+## Host shell hooks
+
+Most hooks drive tools that already live on the host: an editor CLI, `claude mcp add`, `jq` over a settings file you own. Write those bodies with the `sh` tag. Since core 0.63 it runs the host's `/bin/sh` with `-e -u`; POSIX `sh` has no `pipefail`, and dash, Ubuntu's `/bin/sh`, rejects it. The body is dedented, JavaScript interpolation is rejected, and dynamic values go through typed `.env()` bindings, exactly as for `bash`. The plan prints the command, `/bin/sh -e -u -c … gripsack-sh`.
+
+<!-- example: examples/workspaces/19-host-shell-hook/gripsack.ts -->
+```typescript
+import {
+  defineWorkspace, file, hook, lit, literalText, profile, sh, symlinkTo, workspace,
+} from "@gripsack/core";
+
+// sh`...` runs on the host /bin/sh with -e -u (POSIX sh has no pipefail).
+// Use it for hooks that drive host tools living outside the store.
+const register = hook("register-editor", {
+  trigger: "post_link",
+  run: sh`
+    state="$HOME/.local/state/editor"
+    mkdir -p "$state"
+    # Optional host tool: skip it explicitly instead of failing the hook.
+    if command -v editor-cli >/dev/null 2>&1; then
+      editor-cli theme set "$THEME"
+    fi
+    printf '%s\n' "$THEME" > "$state/registered"
+  `.env("THEME", lit("dark")).build(),
+});
+
+const dotfiles = profile("dotfiles", {
+  files: [file({
+    content: literalText('theme = "dark"\n'),
+    destination: symlinkTo("~/.config/editor/config.toml"),
+  })],
+  hooks: ["register-editor"],
+});
+
+export default defineWorkspace(() => workspace({ outputs: [register, dotfiles] }));
+```
+
+`` sh`…`.with(packageCommand("shell", "dash")) `` pins an interpreter instead of the host's. Until IR11, an `sh` error names `gripsack-sh: line N` in the dedented body, and `sh` bodies are not syntax-checked before the flip; `bash` bodies are.
+
+**Strict mode, relaxed on purpose.** Neither tag lets options switch strict mode off silently, but a body can do it visibly: `cmd || true` tolerates one command, and `set +e` makes the rest of the body fail-open. `-u` and `pipefail` stay on unless the body unsets them too. A hook that still exits non-zero is recorded as failed and never rolls the generation back; `grip hooks list` shows it.
+
+**Long scripts belong in the repository.** Keep the script as a file, deploy it with `file()`, run it with `exec`, and attach a `pre_flip` `/bin/sh -n` check as in [profile file checks](#profile-file-checks). It keeps shellcheck and editor support.
 
 ## Literal Bash bodies
 
@@ -170,6 +212,8 @@ export default defineWorkspace(() => workspace({ outputs: [shell, dev, greet] })
 ```
 
 Run `grip update`, review the lock change, then `grip task run greet --closed-stdin`. The normal lock pins the interpreter package. Bash runs with fixed `-e -u -o pipefail`; it is not ambient shell discovery. The tag accepts literal bodies, not JavaScript substitutions: pass dynamic values through typed environment bindings. To author shell `${NAME}` syntax inside the tag, escape the dollar sign as `\${NAME}`. JavaScript evaluates substitutions before a tag is called, so rejection is not a sandbox for JavaScript side effects.
+
+Since core 0.63, `grip apply` parses every `bash` hook and file-check body with the pinned interpreter's `-n` (extglob enabled) before the generation flips. A syntax error refuses the apply with your files untouched and points at the line in `gripsack.ts`.
 
 The same command works in task steps, check runs and hook runs. Use `runBash({ interpreter, body, env, cwd })` with a separately declared tagged body when composing reusable commands; `cwd` must be a typed path. See the SDK reference for the complete command contract.
 
