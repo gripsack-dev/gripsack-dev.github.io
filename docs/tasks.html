@@ -64,6 +64,7 @@
     <a href="#manual-tasks">Manual tasks</a>
     <a href="#archiving-task-history">Archiving task history</a>
     <a href="#dependencies-and-mutation">Dependencies and mutation</a>
+    <a href="#host-shell-hooks">Host shell hooks</a>
     <a href="#literal-bash-bodies">Literal Bash bodies</a>
     <a href="#profile-file-checks">Profile file checks</a>
     <a href="#lifecycle-boundaries">Lifecycle boundaries</a>
@@ -180,7 +181,43 @@ unknown evidence.</p>
 <p><code>deps</code> names unordered prerequisite tasks that must succeed in the same invocation. A task's <code>steps</code> are ordered locally; <code>checks</code> are its invocation postconditions. Declare live mutation paths with <code>context: { kind: "host", mutable_paths: [...] }</code> and shared mutation keys with <code>locks: [lock("user", "editor-config")]</code> or store-scoped locks.</p>
 <p>Locks coordinate declared effects; they do not grant execution authority or infer dependencies from shell text. <code>--skip-busy</code> can skip an active conflict, not bypass an unknown interrupted owner. <code>--timeout-seconds</code> bounds realization, prerequisites and verification together. Interrupted or indeterminate outcomes are not recorded as success.</p>
 <p><code>hostPath("~/...")</code> as a command working directory expands <code>~</code> like a file destination does, instead of failing at apply.</p>
-<p>Use typed <code>packageCommand</code>, <code>lit</code> and explicit <code>env</code>/<code>argv</code> values for commands. A <code>runBash</code> body requires a declared package-command interpreter; it does not discover ambient Bash. Host executable commands are explicit trusted host execution, not sealed package-closure proof. Consult the <a href="https://github.com/gripsack-dev/gripsack/blob/818a021f12092a2f6553ec6fad66e30b2dd66466/typescript/README.md">SDK command reference</a> for shell bodies and task postconditions.</p>
+<p>Use typed <code>packageCommand</code>, <code>lit</code> and explicit <code>env</code>/<code>argv</code> values for commands. An <code>sh`…`</code> body runs on the declared host <code>/bin/sh</code>. A <code>runBash</code> body requires a declared package-command interpreter; neither discovers a shell on <code>PATH</code>. Host executable commands are explicit trusted host execution, not sealed package-closure proof. Consult the <a href="https://github.com/gripsack-dev/gripsack/blob/562fc551683a35cdc89c0b10348ce48f878004a2/typescript/README.md">SDK command reference</a> for shell bodies and task postconditions.</p>
+<h2 id="host-shell-hooks">Host shell hooks</h2>
+<p>Most hooks drive tools that already live on the host: an editor CLI, <code>claude mcp add</code>, <code>jq</code> over a settings file you own. Write those bodies with the <code>sh</code> tag. Since core 0.63 it runs the host's <code>/bin/sh</code> with <code>-e -u</code>; POSIX <code>sh</code> has no <code>pipefail</code>, and dash, Ubuntu's <code>/bin/sh</code>, rejects it. The body is dedented, JavaScript interpolation is rejected, and dynamic values go through typed <code>.env()</code> bindings, exactly as for <code>bash</code>. The plan prints the command, <code>/bin/sh -e -u -c … gripsack-sh</code>.</p>
+<!-- example: examples/workspaces/19-host-shell-hook/gripsack.ts -->
+
+<pre><code class="language-typescript">import {
+  defineWorkspace, file, hook, lit, literalText, profile, sh, symlinkTo, workspace,
+} from &quot;@gripsack/core&quot;;
+
+// sh`...` runs on the host /bin/sh with -e -u (POSIX sh has no pipefail).
+// Use it for hooks that drive host tools living outside the store.
+const register = hook(&quot;register-editor&quot;, {
+  trigger: &quot;post_link&quot;,
+  run: sh`
+    state=&quot;$HOME/.local/state/editor&quot;
+    mkdir -p &quot;$state&quot;
+    # Optional host tool: skip it explicitly instead of failing the hook.
+    if command -v editor-cli &gt;/dev/null 2&gt;&amp;1; then
+      editor-cli theme set &quot;$THEME&quot;
+    fi
+    printf '%s\n' &quot;$THEME&quot; &gt; &quot;$state/registered&quot;
+  `.env(&quot;THEME&quot;, lit(&quot;dark&quot;)).build(),
+});
+
+const dotfiles = profile(&quot;dotfiles&quot;, {
+  files: [file({
+    content: literalText('theme = &quot;dark&quot;\n'),
+    destination: symlinkTo(&quot;~/.config/editor/config.toml&quot;),
+  })],
+  hooks: [&quot;register-editor&quot;],
+});
+
+export default defineWorkspace(() =&gt; workspace({ outputs: [register, dotfiles] }));
+</code></pre>
+<p><code>sh`…`.with(packageCommand("shell", "dash"))</code> pins an interpreter instead of the host's. Until IR11, an <code>sh</code> error names <code>gripsack-sh: line N</code> in the dedented body, and <code>sh</code> bodies are not syntax-checked before the flip; <code>bash</code> bodies are.</p>
+<p><strong>Strict mode, relaxed on purpose.</strong> Neither tag lets options switch strict mode off silently, but a body can do it visibly: <code>cmd || true</code> tolerates one command, and <code>set +e</code> makes the rest of the body fail-open. <code>-u</code> and <code>pipefail</code> stay on unless the body unsets them too. A hook that still exits non-zero is recorded as failed and never rolls the generation back; <code>grip hooks list</code> shows it.</p>
+<p><strong>Long scripts belong in the repository.</strong> Keep the script as a file, deploy it with <code>file()</code>, run it with <code>exec</code>, and attach a <code>pre_flip</code> <code>/bin/sh -n</code> check as in <a href="#profile-file-checks">profile file checks</a>. It keeps shellcheck and editor support.</p>
 <h2 id="literal-bash-bodies">Literal Bash bodies</h2>
 <p>Create this complete <code>gripsack.ts</code> in a separate example directory:</p>
 <!-- example: examples/workspaces/11-bash-task/gripsack.ts -->
@@ -217,6 +254,7 @@ const greet = task(&quot;greet&quot;, {
 export default defineWorkspace(() =&gt; workspace({ outputs: [shell, dev, greet] }));
 </code></pre>
 <p>Run <code>grip update</code>, review the lock change, then <code>grip task run greet --closed-stdin</code>. The normal lock pins the interpreter package. Bash runs with fixed <code>-e -u -o pipefail</code>; it is not ambient shell discovery. The tag accepts literal bodies, not JavaScript substitutions: pass dynamic values through typed environment bindings. To author shell <code>${NAME}</code> syntax inside the tag, escape the dollar sign as <code>\${NAME}</code>. JavaScript evaluates substitutions before a tag is called, so rejection is not a sandbox for JavaScript side effects.</p>
+<p>Since core 0.63, <code>grip apply</code> parses every <code>bash</code> hook and file-check body with the pinned interpreter's <code>-n</code> (extglob enabled) before the generation flips. A syntax error refuses the apply with your files untouched and points at the line in <code>gripsack.ts</code>.</p>
 <p>The same command works in task steps, check runs and hook runs. Use <code>runBash({ interpreter, body, env, cwd })</code> with a separately declared tagged body when composing reusable commands; <code>cwd</code> must be a typed path. See the SDK reference for the complete command contract.</p>
 <h2 id="profile-file-checks">Profile file checks</h2>
 <p>This complete workspace validates a captured shell configuration before writing its destination. It deliberately uses the host's <code>/bin/sh</code> syntax checker, so that executable is a prerequisite and trusted host input:</p>
@@ -287,7 +325,7 @@ keep their literal selector meaning, including filenames containing braces.</p>
   <a href="https://github.com/gripsack-dev">gripsack-dev</a>
   <a href="https://github.com/gripsack-dev/gripsack">source</a>
   <a href="../index.html">home</a>
-  <span class="fversion">v0.62.0</span>
+  <span class="fversion">v0.63.0</span>
 </footer>
 </main>
 </div>

@@ -170,7 +170,7 @@ grip shell --repo ~/env cpp
 <p>Language servers such as clangd do not see an environment that is not on <code>PATH</code>. Point them at the toolchain's headers explicitly, for example through a clangd config written by a <code>post_link</code> hook.</p>
 <h2 id="abi-selection">ABI selection</h2>
 <p>An environment whose target omits <code>abi</code> admits ABI-specific members, such as an <code>abi: "gnu"</code> package that needs <code>hostRuntime</code>. An environment that declares an ABI still requires it exactly.</p>
-<p>Source distributions, editable packages, executable startup files (<code>.pth</code>, <code>sitecustomize</code>, <code>usercustomize</code>) and arbitrary wheel <code>.data/scripts</code> are unsupported. Standard metadata-declared console entrypoints are supported. Missing dependencies are not resolved during installation, and package installation scripts are not executed. See <a href="../docs/sharing.html#conda-and-wheel-reconstruction">native sharing</a> for the offline transfer boundary and the <a href="https://github.com/gripsack-dev/gripsack/blob/818a021f12092a2f6553ec6fad66e30b2dd66466/typescript/README.md">exact SDK reference</a> for authoring details.</p>
+<p>Source distributions, editable packages, executable startup files (<code>.pth</code>, <code>sitecustomize</code>, <code>usercustomize</code>) and arbitrary wheel <code>.data/scripts</code> are unsupported. Standard metadata-declared console entrypoints are supported. Missing dependencies are not resolved during installation, and package installation scripts are not executed. See <a href="../docs/sharing.html#conda-and-wheel-reconstruction">native sharing</a> for the offline transfer boundary and the <a href="https://github.com/gripsack-dev/gripsack/blob/562fc551683a35cdc89c0b10348ce48f878004a2/typescript/README.md">exact SDK reference</a> for authoring details.</p>
 <h2 id="solve-baselines">Solve baselines</h2>
 <p><code>systemRequirements</code> fixes the libc and kernel baseline the solve assumes. Without one, <code>grip update</code> measures the host it runs on. The recorded baseline is checked again on every host that runs the result, together with CPU and runtime requirements. A baseline is not a guarantee that every selected archive runs on every distribution.</p>
 <p>Keep required libraries in the complete closure. A successful version command alone does not prove editor, language-server or graphical behavior. Exercise the actual consumer on the host where you deploy it.</p>
@@ -233,7 +233,7 @@ grip run --repo ~/dotfiles --env cpp --cwd ~/src/other -- make
   <a href="https://github.com/gripsack-dev">gripsack-dev</a>
   <a href="https://github.com/gripsack-dev/gripsack">source</a>
   <a href="../index.html">home</a>
-  <span class="fversion">v0.62.0</span>
+  <span class="fversion">v0.63.0</span>
 </footer>
 </main>
 </div>

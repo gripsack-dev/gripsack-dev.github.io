@@ -61,6 +61,7 @@
   </details>
   <span class="rail-head">on this page</span>
   <div class="rail-toc">
+    <a href="#0630-shell-bodies-you-can-trust-before-they-run">0.63.0 — Shell bodies you can trust before they run</a>
     <a href="#0620-upgrades-without-lock-traps-and-a-store-that-says-what-its-doing">0.62.0 — Upgrades without lock traps, and a store that says what it's doing</a>
     <a href="#0610-project-environments-where-you-work-and-an-upgrade-gate">0.61.0 — Project environments where you work, and an upgrade gate</a>
     <a href="#0600-upgrading-from-058-works-again">0.60.0 — Upgrading from 0.58 works again</a>
@@ -83,7 +84,14 @@
 <p class="doc-eyebrow">Gripsack / documentation</p>
 <article class="md">
 <h1 id="whats-new">What's new</h1>
-<p>User-visible changes per release. The <a href="https://github.com/gripsack-dev/gripsack/blob/818a021f12092a2f6553ec6fad66e30b2dd66466/CHANGELOG.md">full changelog</a> and <a href="https://github.com/gripsack-dev/gripsack/releases">release downloads</a> live with the source. This site documents core <strong>0.62.0</strong>.</p>
+<p>User-visible changes per release. The <a href="https://github.com/gripsack-dev/gripsack/blob/562fc551683a35cdc89c0b10348ce48f878004a2/CHANGELOG.md">full changelog</a> and <a href="https://github.com/gripsack-dev/gripsack/releases">release downloads</a> live with the source. This site documents core <strong>0.63.0</strong>.</p>
+<h2 id="0630-shell-bodies-you-can-trust-before-they-run">0.63.0 — Shell bodies you can trust before they run</h2>
+<ul>
+<li><strong><code>sh`…`</code> for host-shell hooks.</strong> Hooks that drive host tools (an editor CLI, <code>claude mcp add</code>, <code>jq</code> over your own settings) no longer need a pinned Bash package or an inline <code>exec(["/bin/sh", "-c", script])</code> string. An <code>sh</code> body runs on the host's <code>/bin/sh</code> with <code>-e -u</code>, because POSIX <code>sh</code> has no <code>pipefail</code>, and the plan prints the command. The body is dedented, interpolation is rejected, and values arrive through typed <code>.env()</code>. <code>.with(packageCommand(...))</code> pins an interpreter instead. <a href="../docs/tasks.html#host-shell-hooks">Host shell hooks</a>.</li>
+<li><strong>Bash syntax errors stop <code>apply</code> before anything is linked.</strong> Every <code>bash</code> hook and file-check body is parsed with <code>bash -n</code> (extglob enabled) before the generation flips. A syntax error refuses the apply, leaves your files and the current generation untouched, and points at the line in <code>gripsack.ts</code>. <code>grip plan</code> and <code>grip check</code> still run nothing. <a href="../docs/tasks.html#literal-bash-bodies">Literal Bash bodies</a>.</li>
+<li><strong>Strict mode, relaxed on purpose.</strong> The docs now show how a body relaxes the fixed strict mode visibly (<code>set +e</code>, <code>cmd || true</code>), and recommend keeping long scripts as repository files with a <code>pre_flip</code> <code>sh -n</code> check. <a href="../docs/tasks.html#host-shell-hooks">Host shell hooks</a>.</li>
+<li><strong>Security.</strong> Workspace-sharing signatures move to <code>ed25519-dalek</code> 3.0 on <code>curve25519-dalek</code> 5.1, fixing <a href="https://rustsec.org/advisories/RUSTSEC-2026-0620">RUSTSEC-2026-0620</a>.</li>
+</ul>
 <h2 id="0620-upgrades-without-lock-traps-and-a-store-that-says-what-its-doing">0.62.0 — Upgrades without lock traps, and a store that says what it's doing</h2>
 <ul>
 <li><strong><code>grip shell</code> exits cleanly.</strong> Leaving <code>grip shell</code> (or <code>grip run --env … -- bash -i</code>) from a job-control shell left grip stopped (<code>[1]+ Stopped grip shell …</code>), with the terminal unrestored and the run's store lease held. An intermittent "Stopped" when the shell started is fixed too. <a href="../docs/environments.html#run-where-you-work">Run where you work</a>.</li>
@@ -201,7 +209,7 @@
   <a href="https://github.com/gripsack-dev">gripsack-dev</a>
   <a href="https://github.com/gripsack-dev/gripsack">source</a>
   <a href="../index.html">home</a>
-  <span class="fversion">v0.62.0</span>
+  <span class="fversion">v0.63.0</span>
 </footer>
 </main>
 </div>
