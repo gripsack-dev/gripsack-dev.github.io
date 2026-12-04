@@ -1,1 +1,0 @@
-"$BAT" cache --build

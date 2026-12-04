@@ -1,0 +1,47 @@
+# gripsack.lock. Written by grip; do not edit.
+version = 1
+
+[[tool]]
+name = "nvim"
+source = "github:neovim/neovim"
+spec = "77e0b1a95c3d2f46"            # digest of the tool's line in gripsack.toml
+version = "v0.11.5"
+inferred = ["asset", "strip", "bin", "abi"]
+
+[tool.linux-x86_64]
+url = "https://github.com/neovim/neovim/releases/download/v0.11.5/nvim-linux-x86_64.tar.gz"
+sha256 = "9a3e…77b1"                 # of the download
+tree = "c0de…51aa"                   # of the unpacked tree
+strip = 1
+bin = { nvim = "bin/nvim" }
+glibc = "2.31"
+host_libraries = ["libgcc_s.so.1"]
+
+[[tool]]
+name = "python"
+source = "conda:python@3.13"
+spec = "c41f77a0993be2d6"
+version = "3.13.1"
+channels = ["conda-forge"]
+
+[tool.linux-x86_64]
+bin = { python = "bin/python", python3 = "bin/python3" }
+glibc = "2.17"                       # the floor the solved packages need
+packages = [
+  { name = "python", version = "3.13.1", build = "h9a34b6e_5_cp313", url = "https://conda.anaconda.org/conda-forge/linux-64/python-3.13.1-h9a34b6e_5_cp313.conda", sha256 = "…" },
+  # … and the other 21 archives of the solve
+]
+
+[[tool]]
+name = "ripgrep"
+source = "github:BurntSushi/ripgrep"
+spec = "5d0c9e1f2a4b7c88"
+version = "14.1.1"
+inferred = ["asset", "strip", "bin", "abi"]
+
+[tool.linux-x86_64]
+url = "https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-unknown-linux-musl.tar.gz"
+sha256 = "4cf9…4d8e"
+tree = "81a7…20c4"
+strip = 1
+bin = { rg = "rg" }

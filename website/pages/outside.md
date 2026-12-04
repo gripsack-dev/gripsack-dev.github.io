@@ -1,19 +1,17 @@
 # Outside Gripsack
 
-Gripsack 0.7 pins tools, runs environments and owns files. It no longer runs containers, schedules jobs, executes task graphs or evaluates code. Those needs did not go away: each one already has a tool that does it properly. Gripsack's part is to put that tool's files in place, pinned and reversible, like any other file.
+Gripsack pins tools, opens environments and places files. It does not run containers, schedule jobs, run tasks, install PyPI packages or evaluate code. Those needs did not go away: each one already has a tool that does it properly. Gripsack's part is to pin that tool and put its files in place, reversibly, like any other file.
 
 ## Services with Compose
 
 For a project database, keep `compose.yaml` in the project and run Docker Compose. There is nothing to declare.
 
-For a service that belongs to your machine and not to one project, deploy the file with your profile:
+For a service that belongs to your machine and not to one project, put the file under `home/` in your home workspace. There is still nothing to declare: it is linked to the same path under `~`.
 
-{{toml outside/compose.toml}}
-
-{{file outside/compose.yaml}}
+{{file outside/home/.config/stacks/postgres/compose.yaml}}
 
 ```sh
-grip apply home
+grip apply
 docker compose -f ~/.config/stacks/postgres/compose.yaml up -d --wait
 docker compose -f ~/.config/stacks/postgres/compose.yaml down     # keeps the volume
 ```
@@ -22,37 +20,62 @@ Pin the image by digest and bind ports to `127.0.0.1`, as above. Gripsack does n
 
 ## Scheduled jobs with systemd
 
-A timer is two unit files in `~/.config/systemd/user`. Deploy them as tracked copies, so that systemd sees real files and not links into the store, and enable the timer by hand or in a hook:
+A timer is two unit files in `~/.config/systemd/user`. Deploy them as copies, so that systemd sees real files and not links, and enable the timer in a hook:
 
 {{toml outside/schedule.toml}}
 
-{{file outside/backup.service}}
+{{file outside/home/.config/systemd/user/backup.service}}
 
-{{file outside/backup.timer}}
+{{file outside/home/.config/systemd/user/backup.timer}}
 
-{{file outside/enable-timers.bash}}
+{{file outside/hooks/enable-timers.sh}}
 
-`ExecStart` names a command link the profile already deploys, so the job runs the pinned tool. Check on it with `systemctl --user list-timers`. Before you take the units out of the profile, run `systemctl --user disable --now backup.timer`.
+`ExecStart` names a command that Gripsack links into `~/.local/bin`, so the job runs the pinned tool. The hook starts with `#!/bin/sh`, so it runs with the machine's own shell, and it is harmless to run twice. Check on the timer with `systemctl --user list-timers`. Before you take the units out of your home workspace, run `systemctl --user disable --now backup.timer`.
 
 This needs a systemd user session. In WSL2, enable systemd in `/etc/wsl.conf`.
 
 ## Tasks with just or make
 
-Recipes live in a `justfile` or a `Makefile` in the project. Run them inside an environment so that they use the pinned tools. `just` itself can be one of those tools:
+Recipes live in a `justfile` or a `Makefile` in the project. Run them inside the project environment so that they use the pinned tools. `just` itself is one of those tools:
 
-{{toml outside/recipes.toml}}
+{{toml project/gripsack.toml: tools}}
 
-{{file outside/justfile}}
+{{file project/justfile}}
 
 ```sh
-grip run dev -- just check
+grip run -- just check
 ```
 
 Ordering, dependencies between recipes and arguments are the runner's job, and it already does them well.
 
+## PyPI packages with uv
+
+Gripsack pins the interpreter, and `uv` or `pip` installs from PyPI inside the environment. `uv` is a tool like any other, and its own `uv.lock` pins the packages:
+
+{{toml outside/pypi.toml}}
+
+```sh
+grip run -- uv sync
+grip run -- uv run pytest
+```
+
+Libraries that exist as Conda packages can instead go in the interpreter's `with`, where they are solved together with it and pinned in `gripsack.lock`.
+
+## Machines that differ
+
+`gripsack.toml` has no conditions and never probes the machine. Declare a named environment for each machine that needs more than the default, and apply it by name:
+
+{{toml outside/machines.toml}}
+
+```sh
+grip apply laptop     # the default environment plus the laptop's additions
+```
+
+The choice is remembered, so later a plain `grip apply` on that machine deploys the same environment.
+
 ## Generated configuration
 
-`gripsack.toml` has no loops or conditions. When a file gets repetitive, write it with a program, in any language. You run the generator and commit its output. Gripsack only ever reads the result.
+There are no loops or variables either. When a file gets repetitive, write it with a program, in any language. You run the generator and commit its output. Gripsack only ever reads the result.
 
 {{file outside/generate.py}}
 
@@ -63,17 +86,15 @@ grip check
 
 In CI, `python3 generate.py | diff - gripsack.toml` catches a file that was edited without its generator.
 
-For machines that differ, the simplest generator is none at all: declare one profile per machine and apply it by name, as in `grip apply laptop`.
+## Everything else
 
-## Everything else that left
+| Need | Use | Gripsack's part |
+|---|---|---|
+| A wrapper around a command | A script under `home/.local/bin/` | Links it |
+| Secrets | `sops`, `age` or `pass`, called from a hook | Nothing. The store is not a secret store |
+| System packages, anything that needs root | Your distribution | Nothing |
+| Checking an application's configuration | The application's own checker, in a recipe or in CI | Nothing |
+| Sharing an environment | The repository and its lock | The lock reproduces it |
+| Reviewing a change | `grip plan`, and `git diff` on the file and the lock | Prints the plan |
 
-| Before 0.7 | Now |
-|---|---|
-| Configuration linters (`griplint`) | Run the tool's own checker in a recipe or in CI before `grip apply` |
-| Package sharing (`grip package`) | Share the repository. `gripsack.lock` gives the other machine the same versions |
-| `grip snapshot`, `grip diff`, saved plans | `grip plan` is the review. `git diff` shows what changed in the file and the lock |
-| Fetch plugins | A GitHub release, a Git revision or a Conda package |
-| Probes, `when`, `hasTag` | One profile per machine, or a generator |
-| `gripsack.ts` and the TypeScript SDK | `gripsack.toml` |
-
-Gripsack 0.7 does not read the configuration or the state of earlier releases. [Coming from 0.6x]({{wiki}}/Migrating-to-0.7) explains how to start fresh.
+Releases before 0.7 did some of this themselves, with `grip up`, `grip jobs`, `grip task`, `grip package`, configuration linters, fetch plugins and a TypeScript SDK. All of that is gone. Gripsack 0.7 does not read the configuration or the state of earlier releases. [Coming from 0.6x]({{wiki}}/Migrating-to-0.7) explains how to start fresh.

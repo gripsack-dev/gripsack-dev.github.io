@@ -1,0 +1,8 @@
+[environments.laptop.tools]
+helix = "conda:helix"
+
+[environments.laptop.files]
+"~/.config/sway/config" = { link = "machines/laptop/sway.config" }
+
+[environments.server.tools]
+htop = "conda:htop"

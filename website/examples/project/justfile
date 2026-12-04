@@ -2,6 +2,6 @@ lint:
     ruff check .
 
 test:
-    pytest -q
+    python -m pytest -q
 
 check: lint test

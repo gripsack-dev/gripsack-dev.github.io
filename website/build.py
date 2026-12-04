@@ -23,16 +23,21 @@ Where things live:
 
 Pages never contain TOML. They cut it from examples/ with a directive on its
 own line, so syntax is corrected in one place:
-  {{toml gripsack.toml}}                              the whole file
-  {{toml gripsack.toml: packages.ripgrep, profiles.home.files#3}}
+  {{toml dotfiles/gripsack.toml}}                     the whole file
+  {{toml dotfiles/gripsack.toml: tools, env}}
         named tables in the order listed; `top` is the text before the first
         table and #n the nth entry of an array of tables
-  {{file outside/backup.timer}}                       any other example file
-Other substitutions: {{version}}, {{released}}, {{repo}}, {{wiki}}, and the
-blocks {{#development}}...{{/development}} and {{#released}}...{{/released}}.
+  {{file outside/hooks/enable-timers.sh}}             any other example file
+examples/ holds one directory per workspace (dotfiles/ is the home of the
+walkthrough, project/ its repository). A block is captioned with the file's
+path inside its workspace; a TOML file not called gripsack.toml is a fragment
+of one and is captioned gripsack.toml. A .sh file directly in examples/ is a
+command listing and has no caption.
+Other substitutions: {{version}}, {{released}}, {{repo}}, {{wiki}}, {{tracking}}
+(the 0.7 tracking issue), {{rfc}} (the 0.7 RFC), and the blocks {{#development}}...{{/development}} and {{#released}}...{{/released}}.
 Fenced code in Markdown must name its language; Pygments highlights it at
-build time. Long-tail material (changelog, FAQ, operations, guarantees,
-design history) is on the GitHub wiki.
+build time. Terminal sessions are ```console blocks. Long-tail material
+(changelog, FAQ, operations, guarantees, design history) is on the GitHub wiki.
 """
 
 from __future__ import annotations
@@ -59,9 +64,10 @@ SITE = "https://gripsack.dev"
 REPO = "https://github.com/gripsack-dev/gripsack"
 WIKI = f"{REPO}/wiki"
 TAGLINE = "your tools, environments and dotfiles in one TOML file"
-DESCRIPTION = ("Pinned tools from GitHub releases, Git and Conda, named environments, and owned "
-               "files in your home directory, described in one gripsack.toml. Plan, apply, "
-               "roll back. Linux and WSL2.")
+DESCRIPTION = ("One line per tool in gripsack.toml, every byte pinned in gripsack.lock. In a repository, "
+               "grip shell opens a shell with the project's tools. In your dotfiles, grip apply deploys "
+               "tools and files to your home directory, with generations and rollback. Linux and WSL2.")
+TRACKING = f"{REPO}/issues/470"
 
 # slug -> (source, navigation label). The first four are the whole site.
 PAGES = {
@@ -71,8 +77,13 @@ PAGES = {
     "outside": ("pages/outside.md", "Outside Gripsack"),
     "404": ("pages/404.md", ""),
 }
-LANGUAGES = {".toml": "toml", ".sh": "bash", ".bash": "bash", ".yaml": "yaml", ".service": "systemd",
-             ".timer": "systemd", ".py": "python", "justfile": "make"}
+LANGUAGES = {".toml": "toml", ".lock": "toml", ".sh": "bash", ".bash": "bash", ".bashrc": "bash",
+             ".yaml": "yaml", ".service": "systemd", ".timer": "systemd", ".py": "python", "justfile": "make"}
+# The top-level names of gripsack.toml and gripsack.lock in 0.7; anything else in an example is a mistake.
+TABLES = {".toml": {"tools", "env", "environments", "files", "hooks", "home", "defaults"},
+          ".lock": {"version", "tool"}}
+# Where the walkthrough keeps each example workspace; shown in front of its files' captions.
+WORKSPACES = {"dotfiles": "~/dotfiles/", "project": "~/src/api/"}
 
 ICON = (SRC / "assets" / "icon.svg").read_text()
 # The header carries icon.svg inline, so site.css can colour it from the active theme.
@@ -109,15 +120,16 @@ THEMES = {  # 16x16 line icons; site.css sets the stroke
 
 DIRECTIVE = re.compile(r"^\{\{(toml|file) ([\w./-]+)(?:: ([^}]+))?\}\}$", re.M)
 FENCE = re.compile(r'<pre><code class="language-(\w+)">(.*?)</code></pre>', re.S)
-SELECTOR = re.compile(r'(<span class="s2">[^<]*?)(\{[a-z.]+\})')
+VERB = re.compile(r'(<span class="go"> {2,})([A-Z][a-z]+)(?= )')  # "     Locked ripgrep ..."
 
 
 def code_block(text: str, language: str, title: str = "") -> str:
     body = highlight(text.strip("\n"), get_lexer_by_name(language), HtmlFormatter(nowrap=True)).rstrip("\n")
-    while language == "toml" and SELECTOR.search(body):  # locked selectors such as {version}
-        body = SELECTOR.sub(r'\1</span><span class="sel">\2</span><span class="s2">', body)
+    if language == "console":  # the right-aligned status word that starts a line of grip's output
+        body = VERB.sub(r"\1<b>\2</b>", body)
     caption = f"<figcaption>{html.escape(title)}</figcaption>" if title else ""
-    label = html.escape(title or {"bash": "Commands", "sh": "Commands"}.get(language, "Example"))
+    label = html.escape(title or {"bash": "Commands", "sh": "Commands", "console": "Terminal session"}
+                        .get(language, "Example"))
     return (f'<figure class="code">{caption}<pre tabindex="0" role="region" aria-label="{label}">'
             f'<code class="language-{language}">{body}</code></pre></figure>')
 
@@ -127,7 +139,7 @@ def toml_tables(text: str) -> list[tuple[str, str]]:
     blocks: list[tuple[str, list[str]]] = [("top", [])]
     pending: list[str] = []
     for line in text.split("\n"):
-        header = re.match(r"\[\[?([^\]]+)\]\]?$", line)
+        header = re.match(r"\[\[?([^\]]+)\]\]?\s*(?:#.*)?$", line)
         if header:
             blocks.append((header.group(1), [*pending, line]))
             pending = []
@@ -139,14 +151,23 @@ def toml_tables(text: str) -> list[tuple[str, str]]:
     return [(name, "\n".join(lines).strip("\n")) for name, lines in blocks]
 
 
+def caption(path: Path) -> str:
+    workspace, *inner = path.relative_to(EXAMPLES).parts
+    if not inner:  # directly in examples/
+        return "gripsack.toml" if path.suffix == ".toml" else "" if path.suffix == ".sh" else path.name
+    if path.suffix == ".toml" and path.name != "gripsack.toml":  # a fragment of a gripsack.toml
+        return "gripsack.toml"
+    return WORKSPACES.get(workspace, "") + "/".join(inner)
+
+
 def example(match: re.Match) -> str:
     kind, name, selection = match.groups()
     path = EXAMPLES / name
+    title = caption(path)
     if kind == "file":
-        title = "" if path.suffix == ".sh" else path.name  # .sh files are command listings
         return code_block(path.read_text(), LANGUAGES[path.suffix or path.name], title)
     if selection is None:
-        return code_block(path.read_text(), "toml", "gripsack.toml")
+        return code_block(path.read_text(), "toml", title)
     tables = toml_tables(path.read_text())
     chosen = []
     for wanted in (item.strip() for item in selection.split(",")):
@@ -154,7 +175,7 @@ def example(match: re.Match) -> str:
         found = [body for label, body in tables if label == table]
         assert found, f"{name}: no table [{table}]"
         chosen.append(found[int(nth) - 1] if nth else "\n\n".join(found))
-    return code_block("\n\n".join(chosen), "toml", "gripsack.toml")
+    return code_block("\n\n".join(chosen), "toml", title)
 
 
 def render_markdown(text: str) -> str:
@@ -183,7 +204,7 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
         for page, (_, label) in PAGES.items() if label)
     notice = (f'<p class="notice"><strong>Gripsack {DOCUMENTS} is in development.</strong> These pages '
               f"describe it. The current release is {released}, which does not read "
-              f'<code>gripsack.toml</code> yet. <a href="{REPO}/issues/455">Follow the work</a></p>'
+              f'<code>gripsack.toml</code> yet. <a href="{TRACKING}">Follow the work</a></p>'
               if development else "")
     if slug == "index":
         main = f'<main id="main" class="home">\n{body}\n</main>'
@@ -245,8 +266,10 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
 
 
 def build(released: str, installer: bytes) -> None:
-    for path in sorted(EXAMPLES.rglob("*.toml")):  # every example must at least parse
-        assert tomllib.loads(path.read_text()).get("schema_version", 1) == 1, f"{path}: schema_version"
+    # Every example must at least parse and use only the tables of the 0.7 format.
+    for path in sorted([*EXAMPLES.rglob("*.toml"), *EXAMPLES.rglob("*.lock")]):
+        unknown = set(tomllib.loads(path.read_text())) - TABLES[path.suffix]
+        assert not unknown, f"{path}: not a table of the 0.7 format: {sorted(unknown)}"
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(SRC / "assets", OUT / "assets", ignore=shutil.ignore_patterns("og.svg"))
@@ -254,7 +277,7 @@ def build(released: str, installer: bytes) -> None:
     development = not released.startswith(DOCUMENTS + ".")
     keep, drop = ("development", "released") if development else ("released", "development")
     values = {"version": f"{DOCUMENTS} (in development)" if development else released,
-              "released": released, "repo": REPO, "wiki": WIKI}
+              "released": released, "repo": REPO, "wiki": WIKI, "tracking": TRACKING, "rfc": f"{REPO}/pull/491"}
     for slug, (source, _) in PAGES.items():
         text = (SRC / source).read_text()
         text = re.sub(rf"\{{\{{#{drop}\}}\}}.*?\{{\{{/{drop}\}}\}}\n?", "", text, flags=re.S)
