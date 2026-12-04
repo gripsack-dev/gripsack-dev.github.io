@@ -47,10 +47,10 @@
 </header>
 <p class="notice"><strong>Gripsack 0.7 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
 <div class="doc">
-<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#install">Install</a></li><li><a href="#make-a-home">Make a home</a></li><li><a href="#add-tools">Add tools</a></li><li><a href="#bring-your-dotfiles">Bring your dotfiles</a></li><li><a href="#plan-then-apply">Plan, then apply</a></li><li><a href="#change-something-and-go-back">Change something, and go back</a></li><li><a href="#files-that-are-already-there">Files that are already there</a></li><li><a href="#a-project">A project</a></li><li><a href="#update">Update</a></li><li><a href="#where-next">Where next</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#install">Install</a></li><li><a href="#make-a-home">Make a home</a></li><li><a href="#add-tools">Add tools</a></li><li><a href="#bring-your-dotfiles">Bring your dotfiles</a></li><li><a href="#plan-then-apply">Plan, then apply</a></li><li><a href="#change-something-and-go-back">Change something, and go back</a></li><li><a href="#files-that-are-already-there">Files that are already there</a></li><li><a href="#a-project">A project</a></li><li><a href="#update">Update</a></li><li><a href="#several-machines">Several machines</a></li><li><a href="#where-next">Where next</a></li></ul></nav>
 <main id="main" class="prose">
 <h1 id="get-started">Get started</h1>
-<p>One walk from nothing to a home directory you can roll back and a project anyone can reproduce. Gripsack runs on Linux x86_64 and in WSL2.</p>
+<p>One walk from nothing to a home directory you can roll back, a project anyone can reproduce and one repository for all your machines. Gripsack runs on Linux x86_64 and in WSL2.</p>
 <h2 id="install">Install</h2>
 <p>Gripsack 0.7.0 is not released yet, so this page describes how it will work. The installer below currently installs 0.63.0, which is configured with <code>gripsack.ts</code> and does not read <code>gripsack.toml</code>. Terminal output on this page is illustrative: it follows the <a href="https://github.com/gripsack-dev/gripsack/pull/491">accepted design</a>, and versions, file names and wording will differ.</p>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">curl<span class="w"> </span>-fsSL<span class="w"> </span>https://gripsack.dev/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
@@ -236,6 +236,10 @@ grip<span class="w"> </span>--version</code></pre></figure>
 <span class="gp">$ </span>grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>just<span class="w"> </span><span class="nb">test</span><span class="w">        </span><span class="c1"># one command, from any subdirectory</span>
 <span class="gp">$ </span>git<span class="w"> </span>add<span class="w"> </span>gripsack.toml<span class="w"> </span>gripsack.lock</code></pre></figure>
 <p><code>grip</code> finds the file by walking up from the current directory, as Cargo does. Inside the shell, the project's commands come first on the <code>PATH</code> and everything you had before follows, so a project tool shadows a home tool of the same name and your other home tools stay available.</p>
+<p>The shell knows where it is. <code>grip shell</code> sets <code>GRIPSACK_SHELL</code> to the project's directory name, here <code>api</code> (<code>api:cpp</code> after <code>grip shell -e cpp</code>), and <code>GRIPSACK_ROOT</code> to the project's root. Gripsack leaves your prompt alone, so show the name there yourself. With <a href="https://starship.rs">Starship</a> that is three lines:</p>
+<figure class="code"><figcaption>~/dotfiles/home/.config/starship.toml</figcaption><pre tabindex="0" role="region" aria-label="~/dotfiles/home/.config/starship.toml"><code class="language-toml"><span class="k">[env_var.GRIPSACK_SHELL]</span>
+<span class="n">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"[🎒 $env_value]($style) "</span>
+<span class="n">style</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"bold green"</span></code></pre></figure>
 <p>A project never writes to your home directory. There is no plan and no generation, because there is nothing to undo: leave the shell and the tools are gone from your <code>PATH</code>. A colleague who clones the repository and runs <code>grip shell</code> gets the same bytes, because the lock names them. In CI, <code>grip run --locked -- just test</code> fails instead of changing the lock.</p>
 <p><code>python</code> here is one Conda solve: <code>with</code> adds libraries to the same prefix, so <code>import numpy</code> works. Extra tools for some of the work go in a named environment, used with <code>grip shell -e NAME</code>. Both are in the <a href="/reference.html#tools">reference</a>.</p>
 <h2 id="update">Update</h2>
@@ -249,11 +253,84 @@ grip<span class="w"> </span>--version</code></pre></figure>
 <span class="go"> gripsack.lock | 6 +++---</span></code></pre></figure>
 <p>In a project that is the whole update: the next <code>grip shell</code> uses the new pin. At home, <code>grip plan</code> shows the new version and <code>grip apply</code> makes it generation 3. If the new release misbehaves, <code>grip rollback</code> brings the old one back while you decide what to do with the lock.</p>
 <p>To hold a tool back, add a version to its line, such as <code>"github:BurntSushi/ripgrep@14"</code>. The lock then never moves past 14.</p>
+<h2 id="several-machines">Several machines</h2>
+<p>One repository serves every machine you have: mostly the same, slightly different. A machine is an environment you apply. The top-level tables and <code>home/</code> are what every machine gets, and each named environment is a layer on top:</p>
+<figure class="code"><figcaption>~/dotfiles/gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="~/dotfiles/gripsack.toml"><code class="language-toml"><span class="k">[tools]</span><span class="w">                             </span><span class="c1"># the default: what every machine has</span>
+<span class="n">ripgrep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"github:BurntSushi/ripgrep"</span>
+<span class="n">nvim</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"github:neovim/neovim"</span>
+<span class="n">uv</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s2">"github:astral-sh/uv"</span>
+
+<span class="k">[files]</span>
+<span class="s2">"~/.config/git/config"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"copy"</span><span class="w">     </span><span class="c1"># the mode is written once, for every machine</span>
+<span class="s2">"~/.bashrc"</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="s2">"block"</span>
+
+<span class="k">[environments.work.env]</span><span class="w">             </span><span class="c1"># a layer: what the work machines add</span>
+<span class="n">HTTPS_PROXY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"http://proxy.corp.example:3128"</span>
+
+<span class="k">[environments.work.mirrors]</span><span class="w">         </span><span class="c1"># downloads come from the company mirror</span>
+<span class="s2">"https://github.com/"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://artifactory.corp.example/github/"</span>
+
+<span class="k">[environments.work.hooks]</span>
+<span class="n">secrets</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hooks/work-secrets.sh"</span><span class="w">   </span><span class="c1"># asks the vault; no secret is in the repository</span>
+
+<span class="k">[environments.personal.tools]</span><span class="w">       </span><span class="c1"># a layer: the machines at home</span>
+<span class="n">ffmpeg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda:ffmpeg"</span>
+
+<span class="k">[environments.vm]</span><span class="w">                   </span><span class="c1"># a machine: work, then its own additions</span>
+<span class="n">extends</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"work"</span><span class="p">]</span>
+
+<span class="k">[environments.vm.env]</span>
+<span class="n">TMPDIR</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/scratch/tmp"</span></code></pre></figure>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Example"><code class="language-text">~/dotfiles
+├── gripsack.toml
+├── gripsack.lock                 one lock, for every machine
+├── install.sh                    sets up a new machine
+├── hooks
+│   └── work-secrets.sh
+├── home                          every machine
+│   ├── .bashrc                   sources ~/.config/shell/rc.d/*.sh
+│   └── .config
+│       └── git
+│           └── config
+└── home.work                     laid over home/ where work is a layer
+    └── .config
+        ├── git
+        │   └── config            replaces the one above, and is still a copy
+        ├── shell
+        │   └── rc.d
+        │       └── 50-work.sh    the lines only work needs
+        └── uv
+            └── uv.toml           the company's package index</code></pre></figure>
+<p>You name the machine's environment once. After that a plain <code>grip apply</code> stays on it:</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>apply<span class="w"> </span>work<span class="w">        </span><span class="c1"># the work laptop: the default, then work</span>
+grip<span class="w"> </span>apply<span class="w">             </span><span class="c1"># later, on that laptop: still work</span>
+grip<span class="w"> </span>plan<span class="w"> </span>vm<span class="w">           </span><span class="c1"># from the laptop: what the VM would get</span>
+grip<span class="w"> </span>apply<span class="w"> </span>default<span class="w">     </span><span class="c1"># back to the default alone</span></code></pre></figure>
+<ul>
+<li><strong>Layers.</strong> <code>extends</code> gives the order: the default, then the list as written, then the environment itself. So <code>vm</code> is the default, then <code>work</code>, then <code>vm</code>. A later layer wins by key: a variable by its name, a file by its path. Layers add or replace and never remove, and they are one level deep.</li>
+<li><strong>Files.</strong> <code>home.work/</code> is laid over <code>home/</code>. A file at the same path replaces the one in <code>home/</code> and keeps the mode <code>[files]</code> gave it. For a difference of a line or two, do not replace the whole file: <code>home/.bashrc</code> sources a directory of snippets, and a layer drops its own file there.</li>
+<li><strong>Selection.</strong> Only the name selects. Gripsack never looks at the host name, and <code>default</code> is reserved for the top-level tables.</li>
+</ul>
+<p>A new machine is then one line. Keep a script like this beside <code>gripsack.toml</code>:</p>
+<figure class="code"><figcaption>~/dotfiles/install.sh</figcaption><pre tabindex="0" role="region" aria-label="~/dotfiles/install.sh"><code class="language-bash"><span class="ch">#!/bin/sh</span>
+<span class="c1"># Set up a new machine. The argument is the environment to apply.</span>
+<span class="nb">set</span><span class="w"> </span>-eu
+curl<span class="w"> </span>-fsSL<span class="w"> </span>https://gripsack.dev/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+<span class="o">[</span><span class="w"> </span>-d<span class="w"> </span>~/dotfiles<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/YOU/dotfiles<span class="w"> </span>~/dotfiles
+<span class="nb">cd</span><span class="w"> </span>~/dotfiles<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">exec</span><span class="w"> </span>~/.local/bin/grip<span class="w"> </span>apply<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="w"> </span>--locked<span class="w"> </span>--yes<span class="w"> </span>--take-over</code></pre></figure>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/YOU/dotfiles/main/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>vm</code></pre></figure>
+<p><code>--locked</code> takes every pin from the lock, <code>--yes</code> makes the clone your home, and <code>--take-over</code> replaces the files the machine came with, keeping each one for a rollback.</p>
+<ul>
+<li><strong>One lock.</strong> <code>gripsack.lock</code> pins every tool of the file, so all machines get the same bytes, and each fetches only what its layers use.</li>
+<li><strong>Mirrors.</strong> A mirror changes where a download comes from, at fetch time only, for everything <code>grip</code> fetches on that machine. The lock keeps the upstream URL and the digest, so a mirror can never change what you get. Tools with a registry of their own (uv, pip, npm, cargo) are pointed at the company's index by their own configuration, an ordinary dotfile such as <code>home.work/.config/uv/uv.toml</code>.</li>
+<li><strong>Secrets</strong> stay outside. The <code>secrets</code> hook above asks <code>age</code>, <code>sops</code>, <code>pass</code> or a vault and writes the file itself.</li>
+</ul>
+<p>The <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines">Multiple machines</a> guide on the wiki covers each of these in full, with corporate networks and machines that are rebuilt every week.</p>
 <h2 id="where-next">Where next</h2>
 <ul>
 <li>The <a href="/reference.html">reference</a> lists every table and key of <code>gripsack.toml</code>, the lock and every command.</li>
 <li><a href="/outside.html">Outside Gripsack</a> shows services, scheduled jobs, tasks and PyPI packages with Compose, systemd, <code>just</code> and <code>uv</code>.</li>
-<li>The <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a> and <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">operations notes</a> are on the wiki.</li>
+<li>On the wiki: <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines">Multiple machines</a>, <a href="https://github.com/gripsack-dev/gripsack/wiki/Validating-configs">Validating configs</a> before you commit them, the <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a> and the <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">operations notes</a>.</li>
 </ul>
 </main>
 </div>
@@ -262,6 +339,8 @@ grip<span class="w"> </span>--version</code></pre></figure>
     <span>On the wiki</span>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Changelog">Changelog</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines">Multiple machines</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Validating-configs">Validating configs</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-0.7">Coming from 0.6x</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">Operations</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>

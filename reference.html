@@ -47,7 +47,7 @@
 </header>
 <p class="notice"><strong>Gripsack 0.7 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
 <div class="doc">
-<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-file">The file</a></li><li><a href="#project-and-home">Project and home</a></li><li><a href="#tools">Tools</a></li><li><a href="#choosing-a-release-file">Choosing a release file</a></li><li><a href="#variables">Variables</a></li><li><a href="#environments">Environments</a></li><li><a href="#files">Files</a></li><li><a href="#hooks">Hooks</a></li><li><a href="#home-settings">Home settings</a></li><li><a href="#the-lock">The lock</a></li><li><a href="#commands">Commands</a></li><li><a href="#how-apply-works">How apply works</a></li><li><a href="#state">State</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-file">The file</a></li><li><a href="#project-and-home">Project and home</a></li><li><a href="#tools">Tools</a></li><li><a href="#choosing-a-release-file">Choosing a release file</a></li><li><a href="#variables">Variables</a></li><li><a href="#environments">Environments</a></li><li><a href="#layers">Layers</a></li><li><a href="#files">Files</a></li><li><a href="#hooks">Hooks</a></li><li><a href="#home-settings">Home settings</a></li><li><a href="#the-lock">The lock</a></li><li><a href="#commands">Commands</a></li><li><a href="#how-apply-works">How apply works</a></li><li><a href="#state">State</a></li></ul></nav>
 <main id="main" class="prose">
 <h1 id="reference">Reference</h1>
 <p>Every table and key of <code>gripsack.toml</code>, the shape of <code>gripsack.lock</code>, and every <code>grip</code> command. The examples on this page are cut from one file.</p>
@@ -72,7 +72,7 @@
 </tr>
 <tr>
 <td><a href="#environments"><code>[environments.NAME]</code></a></td>
-<td>Tools and variables added on top of the default, for <code>-e NAME</code></td>
+<td>What a named environment adds to the default, and the environments it <code>extends</code>. For <code>-e NAME</code> and <code>grip apply NAME</code></td>
 </tr>
 <tr>
 <td><a href="#files"><code>[files]</code></a></td>
@@ -85,6 +85,10 @@
 <tr>
 <td><a href="#home-settings"><code>[home]</code></a></td>
 <td>Home only. <code>keep_generations</code> and <code>exclude</code></td>
+</tr>
+<tr>
+<td><a href="#mirrors"><code>[mirrors]</code></a></td>
+<td>Home only. URL prefixes to download from somewhere else</td>
 </tr>
 <tr>
 <td><a href="#choosing-a-release-file"><code>[defaults]</code></a></td>
@@ -120,9 +124,9 @@
 <td>Links in <code>~/.local/bin</code></td>
 </tr>
 <tr>
-<td>Files and hooks</td>
-<td><code>home/</code>, <code>[files]</code>, <code>[hooks]</code> and <code>[home]</code> are not deployed. <code>grip check</code> says so in a note</td>
-<td>Deployed by <code>grip apply</code></td>
+<td>Files, hooks and mirrors</td>
+<td><code>home/</code>, <code>home.NAME/</code>, <code>[files]</code>, <code>[hooks]</code>, <code>[home]</code> and <code>[mirrors]</code> are not used. <code>grip check</code> says so in a note</td>
+<td>Deployed by <code>grip apply</code>. The mirrors then serve every fetch on the machine</td>
 </tr>
 </tbody>
 </table></div>
@@ -288,7 +292,7 @@
 <p>Values are literal strings. A leading <code>~/</code> is expanded. <code>PATH</code> is not allowed: commands reach the <code>PATH</code> through tools.</p>
 <p>In a project the variables are set for the shell or command <code>grip</code> starts. At home, <code>grip apply</code> writes them to <code>current/session/env.sh</code> and <code>env.fish</code> in the <a href="#state">state directory</a>, for your shell profile to source.</p>
 <h2 id="environments">Environments</h2>
-<p>An environment is what <code>shell</code>, <code>run</code> and <code>apply</code> act on. The default environment is the top-level <code>[tools]</code> and <code>[env]</code>. A named environment is the default plus its own additions:</p>
+<p>An environment is what <code>shell</code>, <code>run</code> and <code>apply</code> act on. The default environment is the top-level tables. A named environment is the default plus its own additions:</p>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[environments.cpp.tools]</span><span class="w">                    </span><span class="c1"># grip shell -e cpp</span>
 <span class="n">gcc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">conda</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"gcc"</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"15"</span><span class="p">,</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"gxx=15"</span><span class="p">,</span><span class="w"> </span><span class="s2">"cmake"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ninja"</span><span class="p">],</span><span class="w"> </span><span class="n">bin</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span>
 <span class="w">  </span><span class="s2">"gcc"</span><span class="p">,</span><span class="w"> </span><span class="s2">"g++"</span><span class="p">,</span><span class="w"> </span><span class="s2">"cmake"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ninja"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">cc</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/gcc"</span><span class="w"> </span><span class="p">},</span>
@@ -301,7 +305,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <div class="table"><table>
 <thead>
 <tr>
-<th>Table</th>
+<th>Table or key</th>
 <th>Holds</th>
 </tr>
 </thead>
@@ -318,9 +322,155 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <td><code>[environments.NAME.files]</code>, <code>[environments.NAME.hooks]</code></td>
 <td>Home only. Further files and hooks, deployed by <code>grip apply NAME</code></td>
 </tr>
+<tr>
+<td><code>[environments.NAME.mirrors]</code></td>
+<td>Home only. <a href="#mirrors">Mirrors</a>: URL prefixes to download from somewhere else</td>
+</tr>
+<tr>
+<td><code>extends = ["A", "B"]</code> in <code>[environments.NAME]</code></td>
+<td>NAME also has everything the environments A and B have. See <a href="#layers">Layers</a></td>
+</tr>
+<tr>
+<td>A directory <code>home.NAME/</code> beside <code>home/</code></td>
+<td>Home only. <a href="#files">Files laid over <code>home/</code></a> when NAME is applied</td>
+</tr>
 </tbody>
 </table></div>
-<p>At home, <code>grip apply</code> deploys the default environment, so the tools of a named environment are never linked into <code>~/.local/bin</code>. <code>grip apply NAME</code> deploys a named environment instead, which is how <a href="/outside.html#machines-that-differ">machines that differ</a> are handled. The choice is remembered.</p>
+<p>The name <code>default</code> is reserved. It means the top-level tables, as in <code>grip apply default</code> and <code>-e default</code>, and <code>[environments.default]</code> is an error.</p>
+<p><code>grip shell</code> and <code>grip run</code> tell the process they start where it is:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GRIPSACK_SHELL</code></td>
+<td>The environment's name: <code>default</code>, or <code>cpp</code> after <code>-e cpp</code>. In a project the project directory's name comes first: <code>api</code>, or <code>api:cpp</code></td>
+</tr>
+<tr>
+<td><code>GRIPSACK_ROOT</code></td>
+<td>The root of the workspace</td>
+</tr>
+</tbody>
+</table></div>
+<p>A <code>grip shell</code> inside another replaces both. Gripsack does not change your prompt. Show the variable with the prompt's own means, such as Starship's <code>env_var</code> module:</p>
+<figure class="code"><figcaption>~/dotfiles/home/.config/starship.toml</figcaption><pre tabindex="0" role="region" aria-label="~/dotfiles/home/.config/starship.toml"><code class="language-toml"><span class="k">[env_var.GRIPSACK_SHELL]</span>
+<span class="n">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"[🎒 $env_value]($style) "</span>
+<span class="n">style</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"bold green"</span></code></pre></figure>
+<p>In plain bash, one line in <code>~/.bashrc</code> does the same:</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-bash"><span class="nv">PS1</span><span class="o">=</span><span class="s1">'${GRIPSACK_SHELL:+($GRIPSACK_SHELL) }'</span><span class="s2">"</span><span class="nv">$PS1</span><span class="s2">"</span></code></pre></figure>
+<h2 id="layers">Layers</h2>
+<p>At home, a machine is the environment you apply there, and <code>extends</code> builds it from layers. This is how <a href="/start.html#several-machines">several machines</a> share one repository:</p>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[environments.work.env]</span><span class="w">                     </span><span class="c1"># a layer: grip apply work</span>
+<span class="n">HTTPS_PROXY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"http://proxy.corp.example:3128"</span>
+
+<span class="k">[environments.work.mirrors]</span><span class="w">                 </span><span class="c1"># URL prefix = where to fetch it instead</span>
+<span class="s2">"https://github.com/"</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://artifactory.corp.example/github/"</span>
+<span class="s2">"https://conda.anaconda.org/"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://artifactory.corp.example/conda/"</span>
+
+<span class="k">[environments.wsl.files]</span><span class="w">                    </span><span class="c1"># a layer for machines with a Windows side</span>
+<span class="s2">"/mnt/c/Users/me/.wezterm.lua"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">copy</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"windows/wezterm.lua"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">[environments.laptop]</span><span class="w">                       </span><span class="c1"># layers: the default, work, wsl, laptop</span>
+<span class="n">extends</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"work"</span><span class="p">,</span><span class="w"> </span><span class="s2">"wsl"</span><span class="p">]</span></code></pre></figure>
+<p>The layers of an environment are the default, then the environments in its <code>extends</code> in the order written, then the environment itself. Everything a layer contributes has a key, and the latest layer that has the key supplies it:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>A layer contributes</th>
+<th>Key</th>
+<th>When two layers have the key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tools</td>
+<td>Tool name</td>
+<td>Cannot happen. Names are unique in the file, so tools only add</td>
+</tr>
+<tr>
+<td>Variables, hooks, mirrors</td>
+<td>Variable name, hook name, URL prefix</td>
+<td>The later layer wins</td>
+</tr>
+<tr>
+<td>Files under <code>home/</code> and <code>home.NAME/</code></td>
+<td>Path under <code>~</code></td>
+<td>The later layer's content wins. The mode stays what <code>[files]</code> says</td>
+</tr>
+<tr>
+<td><code>[files]</code> entries</td>
+<td>Destination</td>
+<td>The later layer's entry wins, as a whole</td>
+</tr>
+</tbody>
+</table></div>
+<p>A layer adds or replaces. It never removes: what one machine must not have goes in a layer that the other machines extend. Layers are one level deep, so an environment named in <code>extends</code> cannot have an <code>extends</code> of its own. <code>extends</code> also counts for <code>-e NAME</code>.</p>
+<p>Which environment a home has is said once, by name, and remembered in the generation:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Environment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>grip apply NAME</code>, <code>grip plan NAME</code></td>
+<td>NAME</td>
+</tr>
+<tr>
+<td><code>grip apply</code>, <code>grip plan</code></td>
+<td>The one applied last. The default, if nothing was applied yet</td>
+</tr>
+<tr>
+<td><code>grip apply default</code>, <code>grip plan default</code></td>
+<td>The default</td>
+</tr>
+<tr>
+<td><code>grip run</code>, <code>grip shell</code>, <code>grip sync</code></td>
+<td>The default unless <code>-e NAME</code> is given, never the applied one. Its commands are already on your <code>PATH</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Only an apply changes the choice; <code>grip plan vm</code> on the laptop just shows what the VM would get. <code>grip rollback</code> to a generation of another environment returns to that environment. Nothing selects an environment but its name: Gripsack does not read the host name, the user or a variable. Switching is one generation, in which the destinations only the old environment had are removed.</p>
+<h3 id="mirrors">Mirrors</h3>
+<p>Home only. A mirror is another place to get the same bytes. <code>[environments.NAME.mirrors]</code> holds the rules of a layer, and a top-level <code>[mirrors]</code> those of every machine. A rule maps one <code>https</code> URL prefix that ends in <code>/</code> to another, as in the file above.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is rewritten</td>
+<td>Every URL requested to lock or to fetch a tool: release lists and files, redirect targets, Conda channels and packages, <code>git:</code> and <code>url:</code> sources. Not <code>grip self-update</code></td>
+</tr>
+<tr>
+<td>Which rule</td>
+<td>The one with the longest prefix that starts the URL, applied once. No match: the URL as it is</td>
+</tr>
+<tr>
+<td>Which rules</td>
+<td>Those of the environment applied to the home, for every fetch on the machine, projects included. A project's file holds none</td>
+</tr>
+<tr>
+<td>What is checked</td>
+<td>What the lock names. The digests are compared exactly as without a mirror, and there is no fallback to upstream</td>
+</tr>
+<tr>
+<td>What is recorded</td>
+<td>Nothing. The lock keeps the upstream URL, so it is the same behind a mirror and without one</td>
+</tr>
+</tbody>
+</table></div>
+<p>A mirror changes where a download comes from, and never what you get. Lock where upstream is reachable, then use <code>--locked</code> behind the mirror; locking there works only if the mirror also serves the release lists and the channel index.</p>
+<p>Mirrors cover what Gripsack downloads. A tool with a registry of its own (uv, pip, npm, cargo) reads its own configuration, which is a dotfile like any other: <code>home.work/.config/uv/uv.toml</code>. <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines#mirrors-and-corporate-networks">Multiple machines</a> on the wiki shows a corporate setup.</p>
 <h2 id="files">Files</h2>
 <p>Home only. Every regular file under <code>home/</code> in the workspace is deployed as a link at the same path under <code>~</code>: <code>home/.config/nvim/init.lua</code> becomes <code>~/.config/nvim/init.lua</code> without a line in the file. Directories are created as needed and never owned. <code>[files]</code> holds only the exceptions:</p>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[files]</span><span class="w">                                     </span><span class="c1"># home/ covers every other destination</span>
@@ -329,8 +479,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <span class="s2">"~/.profile"</span><span class="w">                      </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">block</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"shell/profile.sh"</span><span class="w"> </span><span class="p">}</span>
 <span class="s2">"~/.config/fish"</span><span class="w">                  </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"configs/fish"</span><span class="p">,</span><span class="w"> </span><span class="n">exclude</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"*.bak"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
 <span class="s2">"~/.config/tmux/plugins/tpm"</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"tpm"</span><span class="w"> </span><span class="p">}</span>
-<span class="s2">"~/.local/lib/bash/libflyline.so"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"flyline"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"libflyline.so.*"</span><span class="w"> </span><span class="p">}</span>
-<span class="s2">"/mnt/c/Users/me/.wezterm.lua"</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">copy</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"windows/wezterm.lua"</span><span class="w"> </span><span class="p">}</span></code></pre></figure>
+<span class="s2">"~/.local/lib/bash/libflyline.so"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"flyline"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"libflyline.so.*"</span><span class="w"> </span><span class="p">}</span></code></pre></figure>
 <p>The key is the destination, <code>~/…</code> or an absolute path, so TOML itself rejects a destination written twice.</p>
 <div class="table"><table>
 <thead>
@@ -369,7 +518,9 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tbody>
 </table></div>
 <p>The mode is never guessed, because it decides whether your edits survive. The executable bit comes from the source file; other permission bits are not managed.</p>
-<p>Gripsack writes a destination only when it is absent, still holds what Gripsack put there, or already holds the same bytes. An edited copy is left alone and reported. Any other file is refused unless <code>--take-over</code> names it. A file that is taken over is kept, and comes back when you roll back or stop managing the path. <a href="#how-apply-works">How apply works</a> gives the exact rule.</p>
+<p>A directory <code>home.NAME/</code> beside <code>home/</code> holds the files of environment NAME, by the same rule. It is deployed only when NAME is a <a href="#layers">layer</a> of the applied environment, laid over <code>home/</code>: a file at the same path replaces the content, and the destination keeps the mode <code>[files]</code> gives it. So <code>"~/.bashrc" = "block"</code> is written once, and <code>home.work/.bashrc</code> changes only what the block holds at work. A <code>home.NAME/</code> without an environment NAME in the file is not deployed, and <code>grip check</code> warns about it.</p>
+<p>A file holds at most one Gripsack block, and its marker is always <code>gripsack</code>, whichever environment is applied. Switching environments rewrites the block in place. When several layers add to one shell profile, let the block source a directory of snippets, such as <code>~/.config/shell/rc.d/*.sh</code>, and give each layer a file in it.</p>
+<p>Gripsack writes a destination only when it is absent, still holds what Gripsack put there, or already holds the same bytes. An edited copy is left alone and reported. Any other file is refused unless <code>--take-over</code> names it. A bare <code>--take-over</code>, written after the environment's name, consents for every refused destination of the plan. A file that is taken over is kept, and comes back when you roll back or stop managing the path. <a href="#how-apply-works">How apply works</a> gives the exact rule.</p>
 <h2 id="hooks">Hooks</h2>
 <p>Home only. A hook is a script in the workspace that runs after an apply. Reading <code>gripsack.toml</code> never executes anything; the script is an ordinary file.</p>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[hooks]</span>
@@ -418,7 +569,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 <tr>
 <td><code>exclude</code></td>
-<td>Globs under <code>home/</code> that are not deployed</td>
+<td>Globs under <code>home/</code> and every <code>home.NAME/</code> that are not deployed</td>
 <td>None</td>
 </tr>
 </tbody>
@@ -478,6 +629,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <li><strong>Everything needed is in the file.</strong> With the lock and its URLs, any machine reproduces the same trees and verifies them by digest. No service is asked what the latest version is.</li>
 <li><strong><code>spec</code></strong> is a digest of the tool's line in <code>gripsack.toml</code>. A tool that is new, or whose line changed, is resolved again. No other pin moves.</li>
 <li><strong><code>inferred</code></strong> lists the facts Gripsack worked out, as opposed to the ones you wrote.</li>
+<li><strong>One lock for every machine.</strong> It holds every tool of the file, in every environment, and names no environment and no machine. Moving a tool between <a href="#layers">layers</a> changes no byte of it, and each machine fetches only the tools of the environment it uses. <a href="#mirrors">Mirrors</a> never enter it.</li>
 <li><strong>Facts about a platform sit in a platform table.</strong> Only <code>linux-x86_64</code> exists today. Another platform would add a sibling table and not change the format.</li>
 </ul>
 <div class="table"><table>
@@ -532,7 +684,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 <tr>
 <td><code>grip check</code></td>
-<td>Validate the file and the lock, offline</td>
+<td>Validate the file and the lock, offline, for every environment</td>
 <td>0.7.0</td>
 </tr>
 <tr>
@@ -562,7 +714,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 <tr>
 <td><code>grip plan [ENV]</code></td>
-<td>List the change an apply would make in your home directory</td>
+<td>List the change an apply would make in your home directory. ENV is a name or <code>default</code></td>
 <td>0.7.0</td>
 </tr>
 <tr>
@@ -724,7 +876,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 <tr>
 <td><code>generations/N/manifest</code></td>
-<td>Every destination of generation N with its mode and digest, and its tools and hooks</td>
+<td>Every destination of generation N with its mode and digest, its tools and hooks, and the name of its environment</td>
 </tr>
 <tr>
 <td><code>generations/N/home/</code>, <code>bin/</code>, <code>session/</code></td>
@@ -749,7 +901,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tbody>
 </table></div>
 <p>Deleting the state directory loses the rollback history and the displaced files, and nothing else. Tools come back from the lock, files from the workspace. Do not delete parts of it by hand: <code>grip gc</code> reclaims space.</p>
-<p>Set <code>GITHUB_TOKEN</code> or <code>GH_TOKEN</code> if you track more than a few GitHub releases, because anonymous API requests are limited to 60 per hour. <code>HTTPS_PROXY</code>, <code>NO_PROXY</code> and <code>SSL_CERT_FILE</code> are honored. The <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">operations notes</a> cover logs, limits and recovery.</p>
+<p>Set <code>GITHUB_TOKEN</code> or <code>GH_TOKEN</code> if you track more than a few GitHub releases, because anonymous API requests are limited to 60 per hour. <code>HTTPS_PROXY</code>, <code>NO_PROXY</code> and <code>SSL_CERT_FILE</code> are honored, and a company mirror is a <a href="#mirrors"><code>mirrors</code></a> table. The <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">operations notes</a> cover logs, limits and recovery.</p>
 </main>
 </div>
 <footer class="foot">
@@ -757,6 +909,8 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
     <span>On the wiki</span>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Changelog">Changelog</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines">Multiple machines</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Validating-configs">Validating configs</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-0.7">Coming from 0.6x</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">Operations</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>

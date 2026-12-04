@@ -47,7 +47,7 @@
 </header>
 <p class="notice"><strong>Gripsack 0.7 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
 <div class="doc">
-<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#services-with-compose">Services with Compose</a></li><li><a href="#scheduled-jobs-with-systemd">Scheduled jobs with systemd</a></li><li><a href="#tasks-with-just-or-make">Tasks with just or make</a></li><li><a href="#pypi-packages-with-uv">PyPI packages with uv</a></li><li><a href="#machines-that-differ">Machines that differ</a></li><li><a href="#generated-configuration">Generated configuration</a></li><li><a href="#everything-else">Everything else</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#services-with-compose">Services with Compose</a></li><li><a href="#scheduled-jobs-with-systemd">Scheduled jobs with systemd</a></li><li><a href="#tasks-with-just-or-make">Tasks with just or make</a></li><li><a href="#pypi-packages-with-uv">PyPI packages with uv</a></li><li><a href="#generated-configuration">Generated configuration</a></li><li><a href="#everything-else">Everything else</a></li></ul></nav>
 <main id="main" class="prose">
 <h1 id="outside-gripsack">Outside Gripsack</h1>
 <p>Gripsack pins tools, opens environments and places files. It does not run containers, schedule jobs, run tasks, install PyPI packages or evaluate code. Those needs did not go away: each one already has a tool that does it properly. Gripsack's part is to pin that tool and put its files in place, reversibly, like any other file.</p>
@@ -119,6 +119,7 @@ systemctl<span class="w"> </span>--user<span class="w"> </span><span class="nb">
 <span class="nf">check</span><span class="o">:</span><span class="w"> </span><span class="n">lint</span> <span class="n">test</span></code></pre></figure>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>just<span class="w"> </span>check</code></pre></figure>
 <p>Ordering, dependencies between recipes and arguments are the runner's job, and it already does them well.</p>
+<p>The same pattern checks your dotfiles. Gripsack places a configuration file and does not judge it, so validate it before you commit: a <code>check</code> recipe that runs each application's own checker through <code>grip run</code>, by hand or as a Git pre-commit hook. <a href="https://github.com/gripsack-dev/gripsack/wiki/Validating-configs">Validating configs</a> on the wiki has the recipes.</p>
 <h2 id="pypi-packages-with-uv">PyPI packages with uv</h2>
 <p>Gripsack pins the interpreter, and <code>uv</code> or <code>pip</code> installs from PyPI inside the environment. <code>uv</code> is a tool like any other, and its own <code>uv.lock</code> pins the packages:</p>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[tools]</span>
@@ -127,20 +128,8 @@ systemctl<span class="w"> </span>--user<span class="w"> </span><span class="nb">
 <figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>uv<span class="w"> </span>sync
 grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>pytest</code></pre></figure>
 <p>Libraries that exist as Conda packages can instead go in the interpreter's <code>with</code>, where they are solved together with it and pinned in <code>gripsack.lock</code>.</p>
-<h2 id="machines-that-differ">Machines that differ</h2>
-<p><code>gripsack.toml</code> has no conditions and never probes the machine. Declare a named environment for each machine that needs more than the default, and apply it by name:</p>
-<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[environments.laptop.tools]</span>
-<span class="n">helix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda:helix"</span>
-
-<span class="k">[environments.laptop.files]</span>
-<span class="s2">"~/.config/sway/config"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"machines/laptop/sway.config"</span><span class="w"> </span><span class="p">}</span>
-
-<span class="k">[environments.server.tools]</span>
-<span class="n">htop</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda:htop"</span></code></pre></figure>
-<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>apply<span class="w"> </span>laptop<span class="w">     </span><span class="c1"># the default environment plus the laptop's additions</span></code></pre></figure>
-<p>The choice is remembered, so later a plain <code>grip apply</code> on that machine deploys the same environment.</p>
 <h2 id="generated-configuration">Generated configuration</h2>
-<p>There are no loops or variables either. When a file gets repetitive, write it with a program, in any language. You run the generator and commit its output. Gripsack only ever reads the result.</p>
+<p><code>gripsack.toml</code> has no conditions, loops or variables. Machines that differ are <a href="/start.html#several-machines">layers in the file</a>. When a file gets repetitive, write it with a program, in any language. You run the generator and commit its output. Gripsack only ever reads the result.</p>
 <figure class="code"><figcaption>generate.py</figcaption><pre tabindex="0" role="region" aria-label="generate.py"><code class="language-python"><span class="ch">#!/usr/bin/env python3</span>
 <span class="sd">"""Write gripsack.toml from a shorter description. You run this; grip never does."""</span>
 
@@ -174,8 +163,13 @@ grip<span class="w"> </span>check</code></pre></figure>
 </tr>
 <tr>
 <td>Secrets</td>
-<td><code>sops</code>, <code>age</code> or <code>pass</code>, called from a hook</td>
-<td>Nothing. The store is not a secret store</td>
+<td><code>age</code>, <code>sops</code>, <code>pass</code> or a vault, called from a hook</td>
+<td>Runs the hook. No secret enters the repository or the store</td>
+</tr>
+<tr>
+<td>A package index for uv, pip, npm or cargo</td>
+<td>The tool's own configuration file, under <code>home/</code> or <a href="/start.html#several-machines"><code>home.NAME/</code></a></td>
+<td>Links it</td>
 </tr>
 <tr>
 <td>System packages, anything that needs root</td>
@@ -183,9 +177,9 @@ grip<span class="w"> </span>check</code></pre></figure>
 <td>Nothing</td>
 </tr>
 <tr>
-<td>Checking an application's configuration</td>
-<td>The application's own checker, in a recipe or in CI</td>
-<td>Nothing</td>
+<td>Validating a configuration file</td>
+<td>The application's own checker, <a href="https://github.com/gripsack-dev/gripsack/wiki/Validating-configs">before you commit</a></td>
+<td>Nothing. File checks are gone</td>
 </tr>
 <tr>
 <td>Sharing an environment</td>
@@ -207,6 +201,8 @@ grip<span class="w"> </span>check</code></pre></figure>
     <span>On the wiki</span>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Changelog">Changelog</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines">Multiple machines</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Validating-configs">Validating configs</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-0.7">Coming from 0.6x</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">Operations</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
