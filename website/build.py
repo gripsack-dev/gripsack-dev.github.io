@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Render the Gripsack site into public/: static HTML and one stylesheet, no JavaScript.
+"""Render the Gripsack site into public/: static HTML and one stylesheet.
+
+The only script is THEME, a few inline lines for the light/dark/system switch;
+without JavaScript the switch is hidden and the pages follow the system setting.
 
     uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v0.63.0
     python3 -m http.server 8000 --directory public
@@ -15,7 +18,8 @@ Where things live:
   pages/index.html   landing page body
   pages/*.md         start, reference, outside, 404
   examples/          every TOML example and companion file shown on the site
-  assets/            site.css, icon.svg, og.png (rendered from og.svg)
+  assets/            site.css, icon.svg (favicon, and inlined as the header mark so it
+                     takes the theme's colours), og.png (rendered from og.svg)
 
 Pages never contain TOML. They cut it from examples/ with a directive on its
 own line, so syntax is corrected in one place:
@@ -69,6 +73,37 @@ PAGES = {
 }
 LANGUAGES = {".toml": "toml", ".sh": "bash", ".bash": "bash", ".yaml": "yaml", ".service": "systemd",
              ".timer": "systemd", ".py": "python", "justfile": "make"}
+
+ICON = (SRC / "assets" / "icon.svg").read_text()
+# The header carries icon.svg inline, so site.css can colour it from the active theme.
+MARK = re.sub(r">\s+<", "><", re.sub(r"<!--.*?-->", "", ICON, flags=re.S)).strip().replace(
+    "<svg ", '<svg class="mark" width="32" height="32" aria-hidden="true" ', 1)
+
+# Inline in <head> so a stored choice applies before first paint. "system" stores nothing.
+THEME = """<script>
+(function (d, root) {
+  function show(theme) {
+    root.dataset.theme = theme;
+    d.querySelectorAll("[data-theme-set]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.themeSet === theme); });
+  }
+  var stored; try { stored = localStorage.getItem("theme"); } catch (e) {}
+  show(stored === "light" || stored === "dark" ? stored : "system");
+  d.addEventListener("DOMContentLoaded", function () { show(root.dataset.theme); });
+  d.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-theme-set]");
+    if (!button) return;
+    var theme = button.dataset.themeSet;
+    show(theme);
+    try { theme === "system" ? localStorage.removeItem("theme") : localStorage.setItem("theme", theme); } catch (e) {}
+  });
+})(document, document.documentElement);
+</script>"""
+THEMES = {  # 16x16 line icons; site.css sets the stroke
+    "light": '<circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25'
+             'M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/>',
+    "dark": '<path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z"/>',
+    "system": '<rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M6 13.5h4M8 11v2.5"/>',
+}
 
 # --- code blocks -----------------------------------------------------------
 
@@ -156,6 +191,10 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
         links = "".join(f'<li><a href="#{anchor}">{label}</a></li>' for anchor, label in toc)
         aside = f'<nav class="toc" aria-label="On this page"><p>On this page</p><ul>{links}</ul></nav>'
         main = f'<div class="doc">\n{aside if toc else ""}\n<main id="main" class="prose">\n{body}\n</main>\n</div>'
+    switch = "".join(
+        f'<button type="button" data-theme-set="{name}" aria-pressed="false" aria-label="{name.title()} theme" '
+        f'title="{name.title()} theme"><svg viewBox="0 0 16 16" aria-hidden="true">{icon}</svg></button>'
+        for name, icon in THEMES.items())
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -175,14 +214,16 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
 <meta property="og:image:alt" content="Gripsack: {TAGLINE}.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{SITE}/{path}">
-<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/icon.svg?v={hashlib.sha1(ICON.encode()).hexdigest()[:8]}" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css?v={css}">
+{THEME}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="brand" href="/"><img src="/assets/icon.svg" alt="" width="28" height="28"><span>gripsack</span></a>
+  <a class="brand" href="/">{MARK}<span>gripsack</span></a>
   <nav aria-label="Site">{nav}<a href="{WIKI}">Wiki</a><a href="{REPO}">GitHub</a></nav>
+  <div class="theme" role="group" aria-label="Theme">{switch}</div>
 </header>
 {notice}
 {main}
