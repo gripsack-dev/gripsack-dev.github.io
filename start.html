@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get started · Gripsack</title>
+<meta name="description" content="Pinned tools from GitHub releases, Git and Conda, named environments, and owned files in your home directory, described in one gripsack.toml. Plan, apply, roll back. Linux and WSL2.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Get started · Gripsack">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gripsack.dev/start.html">
+<meta property="og:site_name" content="Gripsack">
+<meta property="og:description" content="Pinned tools from GitHub releases, Git and Conda, named environments, and owned files in your home directory, described in one gripsack.toml. Plan, apply, roll back. Linux and WSL2.">
+<meta property="og:image" content="https://gripsack.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Gripsack: your tools, environments and dotfiles in one TOML file.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://gripsack.dev/start.html">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css?v=e5fd33b0">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/assets/icon.svg" alt="" width="28" height="28"><span>gripsack</span></a>
+  <nav aria-label="Site"><a href="/start.html" aria-current=page>Get started</a><a href="/reference.html">Reference</a><a href="/outside.html">Outside Gripsack</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
+</header>
+<p class="notice"><strong>Gripsack 0.7 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/455">Follow the work</a></p>
+<div class="doc">
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#install">Install</a></li><li><a href="#a-first-profile">A first profile</a></li><li><a href="#add-a-tool">Add a tool</a></li><li><a href="#add-an-environment">Add an environment</a></li><li><a href="#go-back">Go back</a></li><li><a href="#files-you-already-have">Files you already have</a></li><li><a href="#the-whole-file">The whole file</a></li><li><a href="#where-next">Where next</a></li></ul></nav>
+<main id="main" class="prose">
+<h1 id="get-started">Get started</h1>
+<p>From an empty directory to tools on your path, an environment for a project and a deployed profile you can roll back. Gripsack runs on Linux x86_64 and in WSL2.</p>
+<h2 id="install">Install</h2>
+<p>Gripsack 0.7.0 is not released yet, so the rest of this page describes how it will work. The installer below currently installs 0.63.0, which is configured with <code>gripsack.ts</code> and does not read <code>gripsack.toml</code>.</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">curl<span class="w"> </span>-fsSL<span class="w"> </span>https://gripsack.dev/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+grip<span class="w"> </span>--version</code></pre></figure>
+<p>The script downloads the latest release, checks it against the published SHA-256 and puts <code>grip</code> in <code>~/.local/bin</code>. Set <code>GRIPSACK_BIN</code> to use another directory, or name a release with <code>sh -s -- --version X.Y.Z</code>. Releases are not signed: the checksum detects a corrupt download, not a replaced one.</p>
+<p>Later, <code>grip self-update</code> replaces the binary in place.</p>
+<h2 id="a-first-profile">A first profile</h2>
+<p>A workspace is a directory with a <code>gripsack.toml</code> at its root. Keeping it in Git is a good idea. <code>grip init my-env</code> writes a starter, or begin with this:</p>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="n">schema_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+
+<span class="k">[workspace]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"home"</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"shell/bashrc.sh"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.bashrc"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"managed_block"</span>
+<span class="n">marker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gripsack-shell"</span></code></pre></figure>
+<p>Create <code>shell/bashrc.sh</code> next to it with a line you want in every shell, for example <code>export EDITOR=nvim</code>. Then:</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>check<span class="w">         </span><span class="c1"># validate the file; changes nothing</span>
+grip<span class="w"> </span>plan<span class="w"> </span>home<span class="w">     </span><span class="c1"># list what would change</span>
+grip<span class="w"> </span>apply<span class="w"> </span>home<span class="w">    </span><span class="c1"># make the change: generation 1</span></code></pre></figure>
+<p>A managed block owns only the lines between its two markers. The rest of <code>~/.bashrc</code> stays yours, and applying twice changes nothing.</p>
+<h2 id="add-a-tool">Add a tool</h2>
+<p>A package names where a tool comes from and which commands it provides. <code>command_links</code> puts those commands in a directory on your path.</p>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[targets.linux]</span>
+<span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">arch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"x86_64"</span>
+
+<span class="k">[package_defaults]</span>
+<span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"relocatable"</span>
+
+<span class="c1"># A tool from a GitHub release. gripsack.lock owns the exact version.</span>
+<span class="k">[packages.ripgrep]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"github_release"</span>
+<span class="n">repo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"BurntSushi/ripgrep"</span>
+<span class="n">asset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ripgrep-</span><span class="sel">{version}</span><span class="s2">-x86_64-unknown-linux-musl.tar.gz"</span>
+<span class="n">archive_root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"single_directory"</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">rg</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"rg"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1"># What lands in your home directory, and how it is owned.</span>
+<span class="k">[profiles.home.command_links]</span>
+<span class="n">directory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.local/bin"</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"ripgrep"</span><span class="p">]</span></code></pre></figure>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>update<span class="w">        </span><span class="c1"># resolve the release and write gripsack.lock</span>
+grip<span class="w"> </span>plan<span class="w"> </span>home
+grip<span class="w"> </span>apply<span class="w"> </span>home
+rg<span class="w"> </span>--version</code></pre></figure>
+<p><code>asset</code> is the name of the release file. <code>{version}</code> is filled in from the lock, so the declaration does not change when the tool does. Commit <code>gripsack.lock</code>: it is the only place versions live.</p>
+<p>Run <code>grip update</code> again whenever you want newer releases, <code>grip update ripgrep</code> to move one package, or <code>grip update --check</code> to see what would move.</p>
+<h2 id="add-an-environment">Add an environment</h2>
+<p>Some tools should not be on your path all the time. An environment gives them to one command or one shell.</p>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[requirements.glibc]</span>
+<span class="n">libc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">family</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"glibc"</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"2.28"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">linux</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"4.18"</span>
+
+<span class="c1"># One coherent Conda solve, locked as a whole.</span>
+<span class="k">[packages.python]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda_environment"</span>
+<span class="n">channels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"conda-forge"</span><span class="p">]</span>
+<span class="n">requirements</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"glibc"</span>
+<span class="n">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"prefix_materialized"</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">python</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"3.13.*"</span><span class="p">,</span><span class="w"> </span><span class="n">pytest</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"*"</span><span class="p">,</span><span class="w"> </span><span class="n">ruff</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"*"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">python</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/python"</span><span class="p">,</span><span class="w"> </span><span class="n">pytest</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/pytest"</span><span class="p">,</span><span class="w"> </span><span class="n">ruff</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/ruff"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1"># A named environment for one command or one shell.</span>
+<span class="k">[environments.dev]</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"python"</span><span class="p">]</span>
+<span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">PYTHONDONTWRITEBYTECODE</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"1"</span><span class="w"> </span><span class="p">}</span></code></pre></figure>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>update<span class="w"> </span>python
+grip<span class="w"> </span>run<span class="w"> </span>dev<span class="w"> </span>--<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w">     </span><span class="c1"># one command</span>
+grip<span class="w"> </span>shell<span class="w"> </span>dev<span class="w">                </span><span class="c1"># or an interactive shell</span></code></pre></figure>
+<p>Both start in the directory you call them from. To use the environment from another project, point at the workspace:</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh"><span class="nb">cd</span><span class="w"> </span>~/src/project
+grip<span class="w"> </span>run<span class="w"> </span>--repo<span class="w"> </span>~/my-env<span class="w"> </span>dev<span class="w"> </span>--<span class="w"> </span>pytest<span class="w"> </span>-q</code></pre></figure>
+<h2 id="go-back">Go back</h2>
+<p>Every apply is a generation, kept on disk.</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>generations<span class="w">   </span><span class="c1"># list them</span>
+grip<span class="w"> </span>rollback<span class="w">      </span><span class="c1"># return to the previous one</span>
+grip<span class="w"> </span>gc<span class="w">            </span><span class="c1"># delete what no kept generation needs</span></code></pre></figure>
+<p>Rollback restores files and command links from retained bytes. If you edited a tracked copy after it was deployed, apply and rollback both leave your edit alone and tell you so.</p>
+<h2 id="files-you-already-have">Files you already have</h2>
+<p>If something already exists at a destination and Gripsack did not put it there, <code>grip plan</code> says so and <code>grip apply</code> refuses. You have two ways forward:</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>adopt<span class="w"> </span>~/.config/helix<span class="w">          </span><span class="c1"># bring an existing path into the workspace, then review</span>
+grip<span class="w"> </span>plan<span class="w"> </span>home<span class="w"> </span>--take-over<span class="w">          </span><span class="c1"># or: see what replacing the existing file would do</span>
+grip<span class="w"> </span>apply<span class="w"> </span>home<span class="w"> </span>--take-over</code></pre></figure>
+<p>Keep a backup of anything irreplaceable while you are getting started. Gripsack is alpha software.</p>
+<h2 id="the-whole-file">The whole file</h2>
+<p>Everything above, in one place:</p>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="n">schema_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+
+<span class="k">[workspace]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"home"</span>
+
+<span class="k">[targets.linux]</span>
+<span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">arch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"x86_64"</span>
+
+<span class="k">[requirements.glibc]</span>
+<span class="n">libc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">family</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"glibc"</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"2.28"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">linux</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"4.18"</span>
+
+<span class="k">[package_defaults]</span>
+<span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"relocatable"</span>
+
+<span class="c1"># A tool from a GitHub release. gripsack.lock owns the exact version.</span>
+<span class="k">[packages.ripgrep]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"github_release"</span>
+<span class="n">repo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"BurntSushi/ripgrep"</span>
+<span class="n">asset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ripgrep-</span><span class="sel">{version}</span><span class="s2">-x86_64-unknown-linux-musl.tar.gz"</span>
+<span class="n">archive_root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"single_directory"</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">rg</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"rg"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1"># One coherent Conda solve, locked as a whole.</span>
+<span class="k">[packages.python]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda_environment"</span>
+<span class="n">channels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"conda-forge"</span><span class="p">]</span>
+<span class="n">requirements</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"glibc"</span>
+<span class="n">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"prefix_materialized"</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">python</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"3.13.*"</span><span class="p">,</span><span class="w"> </span><span class="n">pytest</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"*"</span><span class="p">,</span><span class="w"> </span><span class="n">ruff</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"*"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">python</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/python"</span><span class="p">,</span><span class="w"> </span><span class="n">pytest</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/pytest"</span><span class="p">,</span><span class="w"> </span><span class="n">ruff</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/ruff"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1"># A named environment for one command or one shell.</span>
+<span class="k">[environments.dev]</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"python"</span><span class="p">]</span>
+<span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">PYTHONDONTWRITEBYTECODE</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"1"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1"># What lands in your home directory, and how it is owned.</span>
+<span class="k">[profiles.home.command_links]</span>
+<span class="n">directory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.local/bin"</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"ripgrep"</span><span class="p">]</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_tree"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"config/nvim"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/nvim"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"symlink"</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"config/git/config"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/git/config"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"tracked_copy"</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"shell/bashrc.sh"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.bashrc"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"managed_block"</span>
+<span class="n">marker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gripsack-shell"</span></code></pre></figure>
+<h2 id="where-next">Where next</h2>
+<ul>
+<li>The <a href="/reference.html">reference</a> lists every table in <code>gripsack.toml</code> and every command.</li>
+<li><a href="/outside.html">Outside Gripsack</a> shows services, scheduled jobs and tasks with Compose, systemd and <code>just</code>.</li>
+<li>The <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a> and <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">operations notes</a> are on the wiki.</li>
+</ul>
+</main>
+</div>
+<footer class="foot">
+  <nav aria-label="On the wiki">
+    <span>On the wiki</span>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Changelog">Changelog</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-0.7">Coming from 0.6x</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">Operations</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
+  </nav>
+  <p>Gripsack 0.7 (in development) · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+</footer>
+</body>
+</html>

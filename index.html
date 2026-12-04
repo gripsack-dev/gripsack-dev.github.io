@@ -3,317 +3,170 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>gripsack — your environment, in one workspace</title>
-<meta name="description" content="Declare your tools, dotfiles, environments and services in one typed TypeScript file. Review the plan, apply it as a transaction and roll back to a retained generation. Linux and WSL2.">
-<meta property="og:title" content="gripsack — your environment, in one workspace">
+<title>Gripsack: your tools, environments and dotfiles in one TOML file</title>
+<meta name="description" content="Pinned tools from GitHub releases, Git and Conda, named environments, and owned files in your home directory, described in one gripsack.toml. Plan, apply, roll back. Linux and WSL2.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Gripsack: your tools, environments and dotfiles in one TOML file">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gripsack.dev/">
-<meta property="og:site_name" content="gripsack">
-<meta property="og:description" content="Declare your tools, dotfiles, environments and services in one typed TypeScript file. Review the plan, apply it as a transaction and roll back to a retained generation. Linux and WSL2.">
+<meta property="og:site_name" content="Gripsack">
+<meta property="og:description" content="Pinned tools from GitHub releases, Git and Conda, named environments, and owned files in your home directory, described in one gripsack.toml. Plan, apply, roll back. Linux and WSL2.">
 <meta property="og:image" content="https://gripsack.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="627">
-<meta property="og:image:alt" content="gripsack — a traveler's satchel holding a config file and a terminal chip, beside the tagline 'Your environment, in one workspace.'">
+<meta property="og:image:alt" content="Gripsack: your tools, environments and dotfiles in one TOML file.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./assets/site.css?v=a9202602">
-<script src="./assets/syntax.js?v=a9202602" data-manual defer></script>
-<script src="./assets/site.js?v=a9202602" defer></script>
+<link rel="canonical" href="https://gripsack.dev/">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css?v=e5fd33b0">
 </head>
-<body class="home">
-<a class="skip-link" href="#main">Skip to content</a>
-<header class="topbar">
-  <a class="brand" href="./index.html"><img src="./assets/icon.svg" alt=""><span class="wordmark">gripsack</span></a>
-  <nav aria-label="Primary"><a href="#how">How it works</a><a href="#declare">What you declare</a><a href="#safe">Safety</a><a href="#start">Quick start</a><a href="./docs/install.html">Docs</a></nav>
-  <label class="palette-picker" hidden><span>Palette</span><select data-palette-select aria-label="Site palette"><option value="paper">Paper</option><option value="paper-dark">Paper Dark</option><option value="catppuccin-mocha">Catppuccin Mocha</option><option value="tokyo-night">Tokyo Night</option><option value="gruvbox-dark">Gruvbox Dark</option><option value="nord">Nord</option><option value="dracula">Dracula</option><option value="one-dark">One Dark</option><option value="solarized-dark">Solarized Dark</option><option value="catppuccin-latte">Catppuccin Latte</option><option value="github-light">Github Light</option><option value="one-light">One Light</option><option value="solarized-light">Solarized Light</option></select></label>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/assets/icon.svg" alt="" width="28" height="28"><span>gripsack</span></a>
+  <nav aria-label="Site"><a href="/start.html">Get started</a><a href="/reference.html">Reference</a><a href="/outside.html">Outside Gripsack</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
 </header>
-<main class="content" id="main" tabindex="-1">
+<p class="notice"><strong>Gripsack 0.7 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/455">Follow the work</a></p>
+<main id="main" class="home">
 <section class="hero">
-  <div class="hero-copy">
-  <p class="kicker">Packages · dotfiles · environments · services · tasks</p>
-  <h1 class="tagline">Your environment,<br>in <span class="accent">one workspace.</span></h1>
-  <p class="sub">Describe your tools and configuration in one typed TypeScript file. Review what <code>grip</code> plans to change, apply it as a transaction, and roll back to a retained generation without rebuilding your packages.</p>
-  <div class="cta"><a class="primary" href="./docs/install.html">Install grip <span aria-hidden="true">→</span></a><a href="#how">See how it works ↓</a></div>
-  <p class="alt">Linux x86_64 &amp; WSL2 <span aria-hidden="true">/</span> Alpha <span aria-hidden="true">/</span> MIT <span aria-hidden="true">/</span> <a href="./docs/changelog.html">What's new in v0.63.0</a></p>
+  <div>
+    <p class="eyebrow">Gripsack 0.7 (in development) · Linux x86_64 and WSL2 · alpha</p>
+    <h1>Your tools, environments and dotfiles in <em>one TOML file.</em></h1>
+    <p class="lede">Gripsack pins tools from GitHub releases, Git and Conda, runs commands in named environments, and owns the files it places in your home directory. <code>grip plan</code> shows every change before it happens. <code>grip apply</code> makes a generation you can roll back to.</p>
+    <p class="cta"><a class="button" href="/start.html">Get started</a><a href="/reference.html">Reference</a><a href="#install">Install</a></p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-bash">grip<span class="w"> </span>update<span class="w">              </span><span class="c1"># pin versions</span>
+grip<span class="w"> </span>plan<span class="w"> </span>home<span class="w">           </span><span class="c1"># read the change</span>
+grip<span class="w"> </span>apply<span class="w"> </span>home<span class="w">          </span><span class="c1"># a new generation</span>
+grip<span class="w"> </span>run<span class="w"> </span>dev<span class="w"> </span>--<span class="w"> </span>pytest<span class="w">   </span><span class="c1"># in an environment</span>
+grip<span class="w"> </span>rollback<span class="w">            </span><span class="c1"># go back</span></code></pre></figure>
   </div>
-  <aside class="workspace-card" aria-label="What a workspace holds">
-    <div class="workspace-label"><span>gripsack.ts</span><span>one file</span></div>
-    <div class="logo" role="img" aria-label="gripsack"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 310" font-family="ui-monospace, DejaVu Sans Mono, monospace">
-  <!-- gripsack logo, Catppuccin Mocha (static bake for README/<img> use;
-       the re-themable var() version lives on gripsack.dev). A traveler's
-       gripsack with a config file and a terminal chip peeking out. -->
-  
-  <ellipse cx="240" cy="240" rx="118" ry="10" fill="var(--deep)"/>
-  <g transform="rotate(-10 176 82)">
-    <rect x="152" y="46" width="48" height="72" rx="6" fill="var(--card)" stroke="var(--border-strong)" stroke-width="2.5"/>
-    <rect x="161" y="62" width="24" height="6" rx="2.5" fill="var(--blue)"/>
-    <rect x="161" y="74" width="30" height="6" rx="2.5" fill="var(--teal)"/>
-    <rect x="161" y="86" width="20" height="6" rx="2.5" fill="var(--dim)"/>
-  </g>
-  <g transform="rotate(9 307 77)">
-    <rect x="282" y="44" width="50" height="66" rx="9" fill="var(--card)" stroke="var(--border-strong)" stroke-width="2.5"/>
-    <text x="293" y="76" font-size="24" font-weight="bold" fill="var(--green)">❯</text>
-    <rect x="308" y="60" width="10" height="17" rx="2.5" fill="var(--green)" opacity="0.65"/>
-  </g>
-  <rect x="204" y="68" width="72" height="44" rx="18" fill="none" stroke="#c9906a" stroke-width="8"/>
-  <rect x="140" y="110" width="200" height="122" rx="26" fill="var(--peach)"/>
-  <rect x="140" y="110" width="200" height="48" rx="24" fill="#d1946f"/>
-  <rect x="180" y="102" width="14" height="64" rx="4" fill="#b87f5c"/>
-  <rect x="286" y="102" width="14" height="64" rx="4" fill="#b87f5c"/>
-  <rect x="176" y="126" width="22" height="16" rx="4" fill="none" stroke="var(--yellow)" stroke-width="3.5"/>
-  <rect x="282" y="126" width="22" height="16" rx="4" fill="none" stroke="var(--yellow)" stroke-width="3.5"/>
-  <circle cx="187" cy="162" r="3.2" fill="var(--yellow)"/>
-  <circle cx="293" cy="162" r="3.2" fill="var(--yellow)"/>
-  <path d="M 158 212 H 322" stroke="#b87f5c" stroke-width="3.5" stroke-dasharray="8 8" stroke-linecap="round"/>
-  <text x="240" y="291" text-anchor="middle" font-size="54" font-weight="bold" letter-spacing="-2" fill="var(--text)">gripsack</text>
-</svg></div>
-    <p class="workspace-title">Everything you set up by hand,<br>written down once.</p>
-    <ul class="workspace-inventory"><li><span>Tools</span><span>packages · environments</span></li><li><span>Your setup</span><span>dotfiles · launchers</span></li><li><span>Project plumbing</span><span>services · tasks · schedules</span></li></ul>
-    <p class="workspace-foot">Review before applying. Roll back from retained bytes.</p>
-  </aside>
-</section>
+  <div class="hero-file">
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="c1"># A tool from a GitHub release. gripsack.lock owns the exact version.</span>
+<span class="k">[packages.ripgrep]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"github_release"</span>
+<span class="n">repo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"BurntSushi/ripgrep"</span>
+<span class="n">asset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ripgrep-</span><span class="sel">{version}</span><span class="s2">-x86_64-unknown-linux-musl.tar.gz"</span>
+<span class="n">archive_root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"single_directory"</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">rg</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"rg"</span><span class="w"> </span><span class="p">}</span>
 
-<section id="how">
-  <div class="section-heading"><p class="eyebrow">01 / How it works</p><h2 class="section">Declare. Plan.<br>Apply. Keep a way back.</h2><p>Setting up a machine is usually a pile of commands nobody can replay. Gripsack turns it into a file you can read, review and roll back.</p></div>
-  <div class="story">
-    <div><h3>Declare</h3><p>Write <code>gripsack.ts</code>: packages from release archives or Conda, dotfiles with explicit ownership, environments, Docker services, tasks.</p><span class="cmd">gripsack.ts</span></div>
-    <div><h3>Plan</h3><p>Evaluation runs in a sandbox. Review destination changes and the exact paths selected inside locked packages, without downloading those packages to inspect them.</p><span class="cmd">grip plan</span></div>
-    <div><h3>Apply</h3><p>Before changing a file, grip journals its prior state and re-checks the destination for edits. One atomic rename makes the new generation current.</p><span class="cmd">grip apply</span></div>
-    <div><h3>Keep a way back</h3><p>Each apply records a generation. Rollback uses its retained files and launchers without rebuilding packages; garbage collection lets you retire older generations.</p><span class="cmd">grip rollback</span></div>
-  </div>
-  <div class="gens" role="img" aria-label="Three generations side by side. 'grip apply' moves the current pointer from generation 2 to a new generation 3; 'grip rollback' moves it back to generation 2. Both generations stay on disk.">
-    <div class="gen-cursor" aria-hidden="true"><span>current</span></div>
-    <div class="gens-row" aria-hidden="true">
-      <div class="gen">generation 1<small>kept</small></div>
-      <div class="gen">generation 2<small>kept</small></div>
-      <div class="gen">generation 3<small>new</small></div>
-    </div>
-    <div class="gens-cmds" aria-hidden="true"><span class="apply"><code>grip apply</code> → publish generation 3, flip current</span><span class="rollback"><code>grip rollback</code> → flip current back; nothing rebuilt</span></div>
+<span class="c1"># One coherent Conda solve, locked as a whole.</span>
+<span class="k">[packages.python]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda_environment"</span>
+<span class="n">channels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"conda-forge"</span><span class="p">]</span>
+<span class="n">requirements</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"glibc"</span>
+<span class="n">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"prefix_materialized"</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">python</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"3.13.*"</span><span class="p">,</span><span class="w"> </span><span class="n">pytest</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"*"</span><span class="p">,</span><span class="w"> </span><span class="n">ruff</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"*"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">python</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/python"</span><span class="p">,</span><span class="w"> </span><span class="n">pytest</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/pytest"</span><span class="p">,</span><span class="w"> </span><span class="n">ruff</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/ruff"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1"># A named environment for one command or one shell.</span>
+<span class="k">[environments.dev]</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"python"</span><span class="p">]</span>
+<span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">PYTHONDONTWRITEBYTECODE</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"1"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1"># What lands in your home directory, and how it is owned.</span>
+<span class="k">[profiles.home.command_links]</span>
+<span class="n">directory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.local/bin"</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"ripgrep"</span><span class="p">]</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_tree"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"config/nvim"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/nvim"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"symlink"</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"shell/bashrc.sh"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.bashrc"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"managed_block"</span>
+<span class="n">marker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gripsack-shell"</span></code></pre></figure>
+    <p>Most of a 60-line file. <a href="/start.html#the-whole-file">Read all of it</a></p>
   </div>
 </section>
 
-<section id="declare">
-  <div class="section-heading"><p class="eyebrow">02 / What you declare</p><h2 class="section">One graph.<br>Six kinds of output.</h2><p>Bring the user-space pieces you manage into one catalog. Leave the operating system to its own package manager.</p></div>
-  <div class="grid">
-    <article class="card"><h3><a href="./docs/packages.html">Packages</a></h3><p>Pin a release archive, solve a coherent Conda environment or import a Pixi lock. Nothing installs into a global prefix; the lockfile is the only source of versions.</p></article>
-    <article class="card"><h3><a href="./docs/environments.html">Environments</a></h3><p><code>grip run</code> and <code>grip shell</code> put selected packages on your path for one command or one shell, without touching your dotfiles.</p></article>
-    <article class="card"><h3><a href="./docs/adopting.html">Profiles &amp; dotfiles</a></h3><p>Keep a file as a symlink, deploy a tracked copy that detects local edits, or own just one marked block inside a shared file.</p></article>
-    <article class="card"><h3><a href="./docs/services.html">Docker services</a></h3><p>Digest-pinned PostgreSQL, Redis or any image, on loopback ports with explicit health checks. <code>grip down</code> keeps the volumes.</p></article>
-    <article class="card"><h3><a href="./docs/tasks.html">Tasks &amp; checks</a></h3><p>Run named commands with prerequisites, locks and postconditions. Watch task stdout as it arrives; step and check progress goes to stderr, not into your pipeline.</p></article>
-    <article class="card"><h3><a href="./docs/schedules.html">Schedules &amp; sharing</a></h3><p>systemd user timers that run the same tasks on a calendar, and <a href="./docs/sharing.html">signed package bundles</a> you can hand to another machine or registry.</p></article>
+<section aria-labelledby="what">
+  <p class="eyebrow">What it manages</p>
+  <h2 id="what">Three things, and nothing else.</h2>
+  <div class="cards">
+    <article>
+      <h3>Pinned tools</h3>
+      <p>A release asset, a Git revision or a whole Conda solve is a package. <code>grip update</code> resolves it and records the exact version and hash in <code>gripsack.lock</code>. Nothing installs into a global prefix, and nothing moves until you update again.</p>
+      <code class="cmd">grip update</code>
+    </article>
+    <article>
+      <h3>Named environments</h3>
+      <p>An environment is a set of packages and variables for one process. Use it for a single command or for a shell, in whichever directory you are working in. Your login shell stays as it was.</p>
+      <code class="cmd">grip run dev -- pytest</code>
+    </article>
+    <article>
+      <h3>Owned files</h3>
+      <p>Every destination has an owner and a mode: a symlink into the store, a tracked copy that keeps your later edits, or one marked block inside a file that is otherwise yours. A file Gripsack did not write is never overwritten silently.</p>
+      <code class="cmd">grip plan home</code>
+    </article>
   </div>
 </section>
 
-<section id="safe">
-  <div class="section-heading"><p class="eyebrow">03 / Safety</p><h2 class="section">What is proved?<br>What is tested?</h2><p>Before replacing a file, gripsack has two jobs: decide whether it may write, then carry out that decision on your filesystem. The rings show where the proof of the first ends and testing of the second begins.</p></div>
-  <div class="trust">
-    <ul>
-      <li class="proved"><strong>Apply and rollback</strong>The kernel authorizes a whole-file write only over absence, its own observed last write, or (on apply) an object you explicitly take over. Rollback requests the identity recorded by the target generation, not a rebuild.</li>
-      <li class="proved"><strong>Commit and recovery</strong>Recovery compares the current, previous and target selections by identity. If the result is ambiguous, it stops. Before a journaled leaf write, the run marker, entry and prior evidence survive every crash allowed by the storage model.</li>
-      <li class="proved"><strong>Retention</strong>GC may not retire the current generation or delete store content a retained generation still references.</li>
-      <li><strong>Tested: interruption and recovery</strong>Crash-injection tests interrupt runs and recovery on an in-memory filesystem. This exercises the machines together; it is not a proof about every crash on a real disk.</li>
-      <li class="assume"><strong>The host keeps its contract</strong>The driver relies on atomic rename, file and directory sync, and one lifecycle writer. It can detect an outside edit at the final re-check, not one that races the write afterward.</li>
-    </ul>
-    <div>
-<figure class="anim a-rings">
-  <div class="rg-key">
-    <strong>Five trust rings</strong>
-    <label class="rg-motion"><input type="checkbox" checked> Animate a destination write</label>
-  </div>
-  <div class="rg-layer rg-product" role="img" aria-label="Five nested trust rings, outside to inside. Ring 4 is the user-facing CLI, tested end to end. Ring 3 admits typed values and verified bytes from untrusted inputs. Ring 2 is the fault-tested host: it performs real I/O under registered assumptions S1–S7. Inside it, ring 1 has Lean-proved state transitions for apply, rollback, recovery, garbage collection, journal ordering, activation and lock publication. Ring 0 has Lean-proved pure decisions about ownership, drift, commit classification and managed-block edits. For a destination write, the decision flows out through a protocol command to the host, which compares the live file before mutating it.">
-    <div class="rg-heading"><strong>4 · Product</strong><span>CLI, review and doctor · end-to-end tested</span></div>
-    <div class="rg-layer rg-edge">
-      <div class="rg-heading"><strong>3 · Edge</strong><span>Checks untrusted config, archives and lockfiles</span></div>
-      <div class="rg-layer rg-host">
-        <div class="rg-heading"><strong>2 · Host</strong><span>Fault-tested I/O · registered assumptions S1–S7</span></div>
-        <div class="rg-layer rg-protocol">
-          <div class="rg-heading"><strong>1 · Protocol</strong><span>Lean-proved machine steps</span></div>
-          <div class="rg-detail">Apply, rollback, recovery, garbage collection, journal ordering, activation and lock publication: each machine takes observations and issues commands without doing I/O.</div>
-          <div class="rg-layer rg-kernel">
-            <div class="rg-heading"><strong>0 · Kernel</strong><span>Lean-proved pure decisions</span></div>
-            <div class="rg-detail">Who owns these bytes? Did the commit land? Which bytes may a managed-block edit change?</div>
-          </div>
-        </div>
-        <div class="rg-effect">
-          <span>Last compare</span>
-          <svg viewBox="0 0 96 16" aria-hidden="true">
-            <path d="M4 8H91m-6-5 6 5-6 5"/>
-            <circle cx="4" cy="8" r="4"/>
-          </svg>
-          <span>Mutation</span>
-        </div>
-      </div>
-    </div>
-  </div>
-  <figcaption>Before a journaled leaf write, its intent and prior evidence survive the modeled crashes. The host still has to re-check the live file. A mismatch stops the write; another writer’s edit between the last comparison and the mutation can still be overwritten (S5). Recovery after cleanup is a separate question.</figcaption>
-</figure>
-      <p class="note" style="margin-top:0">The release gate translates the shipped Rust kernel to Lean 4 and checks the proofs. It does not prove the CLI, Linux or the effects of your hooks and containers. <a href="./docs/guarantees.html">Read the guarantees and their assumptions →</a></p>
-    </div>
-  </div>
-</section>
-
-<section id="start">
-  <div class="section-heading"><p class="eyebrow">04 / Quick start</p><h2 class="section">One file.<br>One useful change.</h2><p>A file-only workspace needs no package download and no Docker. Three commands later you have a generation you can roll back to.</p></div>
-  <div class="example-layout">
-  <div class="example-source">
-  <p class="lede">Save this as <code>gripsack.ts</code> in its own repository (or run <code>grip init my-env</code> for a scaffold):</p>
-  <div class="window">
-    <div class="titlebar"><span class="wtitle">gripsack.ts</span></div>
-<pre><code class="language-typescript">import {
-  defineWorkspace, file, literalText, managedBlock, profile, workspace,
-} from "@gripsack/core";
-
-const dotfiles = profile("dotfiles", {
-  files: [file({
-    content: literalText("export EDITOR=vi\n"),
-    destination: managedBlock("~/.profile", "gripsack-editor"),
-  })],
-});
-
-export default defineWorkspace(() =&gt; workspace({ outputs: [dotfiles] }));</code></pre>
-  </div>
-  </div>
-  <div class="example-flow">
-  <p class="eyebrow">From declaration to deployment</p>
-  <p>After <a href="./docs/install.html">installing <code>grip</code></a>, then:</p>
-  <ol class="flow">
-    <li><span class="flow-num">01</span><div><h3>Validate the workspace</h3><pre><code class="language-bash">grip check</code></pre></div></li>
-    <li><span class="flow-num">02</span><div><h3>Read the proposed changes</h3><pre><code class="language-bash">grip plan dotfiles</code></pre></div></li>
-    <li><span class="flow-num">03</span><div><h3>Apply when you are ready</h3><pre><code class="language-bash">grip apply dotfiles</code></pre></div></li>
+<section aria-labelledby="how">
+  <p class="eyebrow">How a change happens</p>
+  <h2 id="how">Plan. Apply. Go back.</h2>
+  <p>Setting up a machine is usually a pile of commands nobody can replay. Here it is a file you can read, a change you can review and a state you can return to.</p>
+  <ol class="steps">
+    <li>
+      <h3>Read the plan</h3>
+      <p>Every file that would be written, linked or left alone, listed before anything is touched. Planning downloads no package.</p>
+      <code class="cmd">grip plan</code>
+    </li>
+    <li>
+      <h3>Apply it as one step</h3>
+      <p>Prior state is journaled, each destination is checked again for your own edits, and one atomic rename makes the new generation current.</p>
+      <code class="cmd">grip apply</code>
+    </li>
+    <li>
+      <h3>Return to an earlier state</h3>
+      <p>Each apply keeps a generation. Rolling back restores its files from retained bytes. Nothing is downloaded or rebuilt.</p>
+      <code class="cmd">grip rollback</code>
+    </li>
   </ol>
-  <p>The rest of <code>~/.profile</code> stays yours: a managed block owns only the section between its markers. <code>grip generations</code> lists what you can return to; <code>grip rollback</code> returns to it.</p>
-  </div>
-  </div>
+  <ol class="gens" aria-label="Generations kept on disk">
+    <li>generation 1</li>
+    <li>generation 2</li>
+    <li class="current">generation 3 <span>current</span></li>
+  </ol>
+  <p>The rules that decide what may be written, deleted or recovered after a crash live in a small Rust kernel, and they are proved in Lean. <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">What is proved and what is assumed</a></p>
 </section>
 
-<section id="examples">
-  <div class="section-heading"><p class="eyebrow">05 / Three more shapes</p><h2 class="section">Same file.<br>Different workspaces.</h2><p>Each tab is a complete workspace from the guides. The release checks evaluate, check and plan the Conda and Docker examples without starting their services or running their tasks.</p></div>
-  <div class="examples">
-    <input type="radio" name="example" id="ex-packages" checked>
-    <input type="radio" name="example" id="ex-service">
-    <input type="radio" name="example" id="ex-task">
-    <div class="tabs"><label for="ex-packages">package + environment</label><label for="ex-service">Docker service</label><label for="ex-task">task</label></div>
-    <div class="panel panel-packages">
-      <div class="example-source"><div class="window"><div class="titlebar"><span class="wtitle">gripsack.ts · packages</span></div>
-<pre><code class="language-typescript">import {
-  defineWorkspace, environment, githubRelease, pkg, provider,
-  targetPlatform, workspace,
-} from "@gripsack/core";
-
-const target = targetPlatform({ os: "linux", arch: "x86_64", abi: "musl" });
-const ripgrep = pkg("ripgrep", {
-  producer: provider(githubRelease({
-    repo: "BurntSushi/ripgrep",
-    asset: "ripgrep-{version.bare}-x86_64-unknown-linux-musl.tar.gz",
-  })),
-  archiveRoot: { kind: "single_directory" },
-  commands: { rg: "rg" },
-  target,
-  layout: { kind: "relocatable" },
-});
-const search = environment("search", { packages: ["ripgrep"], target });
-
-export default defineWorkspace(() =&gt; workspace({ outputs: [ripgrep, search] }));</code></pre></div></div>
-      <div class="example-flow"><p>A release archive becomes a package; an environment puts <code>rg</code> on the path for one command. <a href="./docs/packages.html">Packages guide →</a></p><pre><code class="language-bash">grip update
-grip build ripgrep
-grip run --env search -- rg --version</code></pre></div>
-    </div>
-    <div class="panel panel-service">
-      <div class="example-source"><div class="window"><div class="titlebar"><span class="wtitle">gripsack.ts · service</span></div>
-<pre><code class="language-typescript">import {
-  defineWorkspace, exec, lit, service, task, workspace,
-} from "@gripsack/core";
-
-const postgres = service("postgres", {
-  image: "docker.io/library/postgres@sha256:979bccfde35445db618c65107d27d08c6c21339d8dc3ad4c830c6633947be0e4",
-  ports: [{ address: "127.0.0.1", host: 55432, container: 5432 }],
-  volumes: [{ name: "gripsack-guide-postgres18", target: "/var/lib/postgresql" }],
-  env: {
-    POSTGRES_USER: { kind: "literal", value: "app" },
-    POSTGRES_DB: { kind: "literal", value: "app" },
-    POSTGRES_PASSWORD: { kind: "inherited", name: "GRIPSACK_POSTGRES_PASSWORD" },
-  },
-  health: {
-    kind: "command",
-    argv: ["pg_isready", "-U", "app", "-d", "app"],
-    interval_seconds: 2,
-    timeout_seconds: 2,
-    retries: 30,
-  },
-});
-const databaseReady = task("database-ready", {
-  services: ["postgres"],
-  steps: [exec({ argv: [lit("/usr/bin/printf"), lit("postgres is healthy\\n")] })],
-});
-
-export default defineWorkspace(() =&gt; workspace({ outputs: [postgres, databaseReady] }));</code></pre></div></div>
-      <div class="example-flow"><p>A digest-pinned PostgreSQL on loopback, a health check, and a task that requires it to be healthy. The password is inherited from your environment, never written down. <a href="./docs/services.html">Services guide →</a></p><pre><code class="language-bash">: "${GRIPSACK_POSTGRES_PASSWORD:?}"
-grip up postgres
-grip task run database-ready --closed-stdin
-grip down postgres   # keeps the volume</code></pre></div>
-    </div>
-    <div class="panel panel-task">
-      <div class="example-source"><div class="window"><div class="titlebar"><span class="wtitle">gripsack.ts · task</span></div>
-<pre><code class="language-typescript">import {
-  bash, conda, defineWorkspace, environment, lit, packageCommand,
-  pkg, provider, targetPlatform, task, workspace,
-} from "@gripsack/core";
-
-const target = targetPlatform({ os: "linux", arch: "x86_64", abi: "gnu" });
-const shell = pkg("shell", {
-  producer: provider(conda.environment({
-    channels: ["conda-forge"],
-    packages: { bash: "*" },
-    systemRequirements: {
-      libc: { family: "glibc", version: "2.28" },
-      linux: "4.18",
-    },
-  })),
-  commands: { bash: "bin/bash" },
-  target,
-  layout: { kind: "prefix_materialized" },
-});
-const dev = environment("dev", { packages: ["shell"], target });
-const greet = task("greet", {
-  environment: "dev",
-  steps: [
-    bash`printf '%s\n' "$MESSAGE"`
-      .interpreter(packageCommand("shell", "bash"))
-      .env("MESSAGE", lit("two words"))
-      .build(),
-  ],
-});
-export default defineWorkspace(() =&gt; workspace({ outputs: [shell, dev, greet] }));</code></pre></div></div>
-      <div class="example-flow"><p>A literal Bash body with a pinned interpreter from Conda and a typed environment binding; no JavaScript interpolation into shell. <a href="./docs/tasks.html">Tasks guide →</a></p><pre><code class="language-bash">grip update
-grip task run greet --closed-stdin</code></pre></div>
-    </div>
-  </div>
+<section aria-labelledby="less">
+  <p class="eyebrow">Smaller on purpose</p>
+  <h2 id="less">The rest belongs to tools you already know.</h2>
+  <p>Earlier releases also ran containers, scheduled jobs, executed task graphs and evaluated TypeScript. Gripsack 0.7 removes all of that. Each need already has a tool that does it properly, and Gripsack manages that tool's files like any others.</p>
+  <dl class="swap">
+    <dt>Services</dt><dd>A <code>compose.yaml</code> is an ordinary managed file. Docker Compose runs it.</dd>
+    <dt>Scheduled jobs</dt><dd>A systemd <code>.service</code> and <code>.timer</code>, deployed by your profile.</dd>
+    <dt>Tasks</dt><dd>A <code>justfile</code> or <code>Makefile</code>, run as <code>grip run dev -- just test</code>.</dd>
+    <dt>Scripted configuration</dt><dd>Any program that writes <code>gripsack.toml</code>. Gripsack reads data and runs no generator.</dd>
+  </dl>
+  <p><a href="/outside.html">How to do each of these outside Gripsack</a></p>
 </section>
 
-<section id="install">
-  <div class="install-copy"><p class="eyebrow">06 / Install</p><h2 class="section">One static binary.<br>No daemon.</h2>
-  <p class="lede">A musl-linked <code>grip</code> with its TypeScript frontend embedded. Docker Engine is needed only for container services; systemd only for schedules. Nothing runs in the background.</p></div>
-  <div class="install-actions"><p class="eyebrow">Linux x86_64 / WSL2 · Alpha</p><a class="primary" href="./docs/install.html">Install v0.63.0 <span aria-hidden="true">→</span></a><a href="https://github.com/gripsack-dev/gripsack/releases/tag/core-v0.63.0">Release notes and checksums ↗</a><p>Keep your OS package manager.<br>Declare the user-space pieces you choose.</p></div>
+<section aria-labelledby="install">
+  <p class="eyebrow">Install</p>
+  <h2 id="install">One static binary. No daemon, no root.</h2>
+  <p>Gripsack 0.7.0 is not released yet. When it is, this command installs it into <code>~/.local/bin</code> after checking the release's SHA-256:</p>
+  <figure class="code install"><pre tabindex="0" role="region" aria-label="Install command"><code>curl -fsSL https://gripsack.dev/install.sh | sh</code></pre></figure>
+  <p>Today it installs 0.63.0, the last release configured with <code>gripsack.ts</code>. That release does not read the <code>gripsack.toml</code> described on this site, and 0.7 will not read its state: 0.7 is a fresh start. <a href="https://github.com/gripsack-dev/gripsack/issues/455">Scope and progress of 0.7</a> · <a href="https://github.com/gripsack-dev/gripsack/releases">Releases</a></p>
 </section>
 
-<section id="docs">
-  <div class="section-heading"><p class="eyebrow">07 / Documentation</p><h2 class="section">Read in order,<br>or jump in.</h2><p>Start with a file-only workspace, or go straight to the kind of declaration you need.</p></div>
-  <ul class="guide-links">
-    <li><a href="./docs/workspaces.html">Your first workspace</a> — scaffold, plan, apply, roll back.</li>
-    <li><a href="./docs/packages.html">Packages</a> · <a href="./docs/environments.html">Environments</a> — tools from archives and Conda, on your path without a global install.</li>
-    <li><a href="./docs/tasks.html#typed-artifact-selectors">Use a locked package path</a> — reference a versioned library in a command, environment or check, and inspect the concrete selector in <code>grip plan</code>.</li>
-    <li><a href="./docs/adopting.html">Profiles &amp; dotfiles</a> — ownership modes, drift, adopting files you already have.</li>
-    <li><a href="./docs/services.html">Docker services</a> · <a href="./docs/tasks.html">Tasks</a> · <a href="./docs/schedules.html">Schedules</a> — project plumbing without a daemon.</li>
-    <li><a href="./docs/guarantees.html">How it stays safe</a> · <a href="./docs/safety.html">Safety &amp; recovery</a> — what is proved, assumed and not claimed.</li>
-    <li><a href="https://github.com/gripsack-dev/gripsack/blob/562fc551683a35cdc89c0b10348ce48f878004a2/typescript/README.md">SDK reference</a> · <a href="https://github.com/gripsack-dev/gripsack/tree/562fc551683a35cdc89c0b10348ce48f878004a2/examples/workspaces">Example workspaces</a> · <a href="./docs/changelog.html">What's new</a>.</li>
-  </ul>
-</section>
-
-<section id="compare">
-  <p class="eyebrow">A clear boundary</p><h2 class="section">Your tools, not a new operating system.</h2>
-  <p>Keep system packages with apt or your distribution. Gripsack takes the user-space layer — tools, project commands, personal files, project services — and makes it reviewable, repeatable and reversible. <a href="./docs/compare.html">Where gripsack fits →</a></p>
-</section>
-<footer><span>MIT licensed · <a href="https://github.com/gripsack-dev/gripsack">source</a></span><a href="./docs/architecture.html">how it works</a><a href="./docs/guarantees.html">guarantees</a><a href="./docs/changelog.html">what's new</a></footer>
 </main>
+<footer class="foot">
+  <nav aria-label="On the wiki">
+    <span>On the wiki</span>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Changelog">Changelog</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-0.7">Coming from 0.6x</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">Operations</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
+  </nav>
+  <p>Gripsack 0.7 (in development) · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+</footer>
 </body>
 </html>

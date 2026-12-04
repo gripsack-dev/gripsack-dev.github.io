@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Gripsack</title>
+<meta name="description" content="Pinned tools from GitHub releases, Git and Conda, named environments, and owned files in your home directory, described in one gripsack.toml. Plan, apply, roll back. Linux and WSL2.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Reference · Gripsack">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gripsack.dev/reference.html">
+<meta property="og:site_name" content="Gripsack">
+<meta property="og:description" content="Pinned tools from GitHub releases, Git and Conda, named environments, and owned files in your home directory, described in one gripsack.toml. Plan, apply, roll back. Linux and WSL2.">
+<meta property="og:image" content="https://gripsack.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Gripsack: your tools, environments and dotfiles in one TOML file.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://gripsack.dev/reference.html">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css?v=e5fd33b0">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/assets/icon.svg" alt="" width="28" height="28"><span>gripsack</span></a>
+  <nav aria-label="Site"><a href="/start.html">Get started</a><a href="/reference.html" aria-current=page>Reference</a><a href="/outside.html">Outside Gripsack</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
+</header>
+<p class="notice"><strong>Gripsack 0.7 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/455">Follow the work</a></p>
+<div class="doc">
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-file">The file</a></li><li><a href="#workspace">Workspace</a></li><li><a href="#targets-and-requirements">Targets and requirements</a></li><li><a href="#packages">Packages</a></li><li><a href="#environments">Environments</a></li><li><a href="#hooks">Hooks</a></li><li><a href="#profiles">Profiles</a></li><li><a href="#commands">Commands</a></li><li><a href="#state">State</a></li></ul></nav>
+<main id="main" class="prose">
+<h1 id="reference">Reference</h1>
+<p>Every table of <code>gripsack.toml</code> and every <code>grip</code> command. The examples on this page are cut from one complete file.</p>
+<h2 id="the-file">The file</h2>
+<p><code>gripsack.toml</code> sits at the root of a repository, which is the workspace. <code>gripsack.lock</code> beside it records the resolved versions and hashes. Commit both.</p>
+<p>The file is data. There are no includes, conditions, loops or variables, and the only substitution is the <a href="#release-selectors">release selectors</a> such as <code>{version}</code>. Unknown keys, duplicate names and references to something undeclared are errors: <code>grip check</code> reports them with the line in the file.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_version</code></td>
+<td>Always <code>1</code></td>
+</tr>
+<tr>
+<td><code>[workspace]</code></td>
+<td>Name, lockfile, capture exclusions, settings</td>
+</tr>
+<tr>
+<td><code>[targets.NAME]</code></td>
+<td>A platform that packages and environments refer to</td>
+</tr>
+<tr>
+<td><code>[host_runtimes.NAME]</code></td>
+<td>Host library directories a dynamically linked package may use</td>
+</tr>
+<tr>
+<td><code>[requirements.NAME]</code></td>
+<td>The libc and kernel a Conda solve assumes</td>
+</tr>
+<tr>
+<td><code>[package_defaults]</code></td>
+<td>The target and layout of packages that name neither</td>
+</tr>
+<tr>
+<td><code>[packages.NAME]</code></td>
+<td>A pinned tool</td>
+</tr>
+<tr>
+<td><code>[environments.NAME]</code></td>
+<td>Packages and variables for one process</td>
+</tr>
+<tr>
+<td><code>[hooks.NAME]</code></td>
+<td>A script run when a profile is applied</td>
+</tr>
+<tr>
+<td><code>[profiles.NAME]</code></td>
+<td>Command links, files and hooks deployed to your home directory</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="workspace">Workspace</h2>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="n">schema_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+
+<span class="k">[workspace]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"home"</span>
+<span class="n">path_base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"workspace"</span>
+<span class="n">lockfile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gripsack.lock"</span>
+
+<span class="k">[workspace.capture]</span>
+<span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"node_modules"</span><span class="p">,</span><span class="w"> </span><span class="s2">".venv"</span><span class="p">]</span>
+
+<span class="k">[workspace.settings]</span>
+<span class="n">keep_generations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">20</span></code></pre></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>A label for this workspace</td>
+</tr>
+<tr>
+<td><code>path_base</code></td>
+<td>What relative paths in the file are relative to: the workspace root</td>
+</tr>
+<tr>
+<td><code>lockfile</code></td>
+<td>Where pins are written</td>
+</tr>
+<tr>
+<td><code>capture.exclude</code></td>
+<td>Paths left out when Gripsack reads the repository. Entries are literal subtrees or globs (<code>*</code>, <code>?</code>, <code>**</code>)</td>
+</tr>
+<tr>
+<td><code>settings.keep_generations</code></td>
+<td>How many generations <code>grip gc</code> keeps. Unlimited when absent</td>
+</tr>
+</tbody>
+</table></div>
+<p>Download and archive limits are also settings. The <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">operations notes</a> list them.</p>
+<h2 id="targets-and-requirements">Targets and requirements</h2>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[targets.linux]</span>
+<span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">arch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"x86_64"</span>
+
+<span class="k">[targets.gnu]</span>
+<span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">arch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"x86_64"</span>
+<span class="n">abi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gnu"</span>
+
+<span class="k">[host_runtimes.gnu]</span>
+<span class="n">library_directories</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"/usr/lib/x86_64-linux-gnu"</span><span class="p">]</span>
+
+<span class="k">[requirements.glibc]</span>
+<span class="n">libc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">family</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"glibc"</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"2.28"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">linux</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"4.18"</span>
+
+<span class="k">[package_defaults]</span>
+<span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"relocatable"</span></code></pre></figure>
+<p>A <strong>target</strong> names an operating system and architecture, and optionally an ABI. A static binary needs no ABI. A dynamically linked package names a GNU target and a <strong>host runtime</strong>: the directories it may load host libraries from. Those directories are trusted input from the machine, so list only ones you control.</p>
+<p>A <strong>requirement</strong> is the libc and kernel baseline a Conda solve assumes. It is checked again on every machine that runs the result.</p>
+<p><code>package_defaults</code> supplies a target and a layout to packages that omit them. Nothing else is inherited or merged.</p>
+<h2 id="packages">Packages</h2>
+<p>A package is a source plus the commands it provides. Nothing is installed into a global prefix: environments and profiles select packages by name.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code></td>
+<td><code>github_release</code>, <code>git</code> or <code>conda_environment</code></td>
+</tr>
+<tr>
+<td><code>commands</code></td>
+<td>Command name to path inside the package. <code>{}</code> for a package that only supplies files</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>A name from <code>[targets]</code></td>
+</tr>
+<tr>
+<td><code>layout</code></td>
+<td><code>relocatable</code> for an archive that runs from where it is unpacked, <code>prefix_materialized</code> for a Conda prefix</td>
+</tr>
+<tr>
+<td><code>archive_root</code></td>
+<td><code>single_directory</code> when the archive wraps everything in one top-level directory. Paths are then relative to that directory</td>
+</tr>
+<tr>
+<td><code>host_runtime</code></td>
+<td>A name from <code>[host_runtimes]</code>, for dynamically linked packages</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="github-release">GitHub release</h3>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[packages.bat]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"github_release"</span>
+<span class="n">repo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sharkdp/bat"</span>
+<span class="n">asset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"bat-</span><span class="sel">{version}</span><span class="s2">-x86_64-unknown-linux-musl.tar.gz"</span>
+<span class="n">archive_root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"single_directory"</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">bat</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bat"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1"># Dynamically linked: names a GNU target and the host libraries it may use.</span>
+<span class="k">[packages.nvim]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"github_release"</span>
+<span class="n">repo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"neovim/neovim"</span>
+<span class="n">asset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"nvim-linux-x86_64.tar.gz"</span>
+<span class="n">archive_root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"single_directory"</span>
+<span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gnu"</span>
+<span class="n">host_runtime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gnu"</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">nvim</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/nvim"</span><span class="w"> </span><span class="p">}</span></code></pre></figure>
+<p><code>repo</code> and <code>asset</code> select a release file. <code>grip update</code> resolves the newest release, verifies the download and records its tag and SHA-256 in the lock.</p>
+<h3 id="release-selectors">Release selectors</h3>
+<p><code>asset</code>, the values of <code>commands</code>, and the <code>path</code> and <code>include</code> of <a href="#files">artifact sources</a> may contain selectors. They are filled in from that package's own entry in the lock, never from the network.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Selector</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{version}</code></td>
+<td>The locked tag, exactly as published</td>
+</tr>
+<tr>
+<td><code>{version.bare}</code></td>
+<td>The tag without one leading <code>v</code></td>
+</tr>
+<tr>
+<td><code>{os}</code>, <code>{arch}</code></td>
+<td><code>linux</code>, <code>x86_64</code></td>
+</tr>
+<tr>
+<td><code>{arch.go}</code>, <code>{arch.x64}</code></td>
+<td><code>amd64</code>, <code>x64</code></td>
+</tr>
+<tr>
+<td><code>{target}</code></td>
+<td><code>x86_64-unknown-linux-musl</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="git">Git</h3>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[packages.tpm]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"git"</span>
+<span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://github.com/tmux-plugins/tpm"</span>
+<span class="n">rev</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"e261deb1b47614eed3400089ce7197dc68acc4eb"</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{}</span></code></pre></figure>
+<p><code>rev</code> is a commit. The package is the checked-out tree.</p>
+<h3 id="conda">Conda</h3>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[packages.tools]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda_environment"</span>
+<span class="n">channels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"conda-forge"</span><span class="p">]</span>
+<span class="n">requirements</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"glibc"</span>
+<span class="n">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"prefix_materialized"</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">python</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"3.13.*"</span><span class="p">,</span><span class="w"> </span><span class="n">pytest</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"*"</span><span class="p">,</span><span class="w"> </span><span class="n">tmux</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"*"</span><span class="p">,</span><span class="w"> </span><span class="n">bash</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"*"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">python</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/python"</span><span class="p">,</span><span class="w"> </span><span class="n">pytest</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/pytest"</span><span class="p">,</span><span class="w"> </span><span class="n">tmux</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/tmux"</span><span class="p">,</span><span class="w"> </span><span class="n">bash</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/bash"</span><span class="w"> </span><span class="p">}</span></code></pre></figure>
+<p>One solve for the whole environment, transitive dependencies included. Version constraints are Conda match specifications: <code>"*"</code>, <code>"3.13.*"</code>, <code>"&gt;=1.2,&lt;2"</code>. The lock fixes every archive in the closure. Package install scripts are never run.</p>
+<!-- TODO(0.7): the scope table in gripsack-dev/gripsack#455 also keeps tarball, local-file and
+     frozen Pixi-lock sources. Document their keys here once the 0.7 reader names them. -->
+
+<h2 id="environments">Environments</h2>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[environments.dev]</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"tools"</span><span class="p">]</span>
+<span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span>
+<span class="n">env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">PYTHONDONTWRITEBYTECODE</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"1"</span><span class="w"> </span><span class="p">}</span></code></pre></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>packages</code></td>
+<td>Packages whose commands are on the path inside the environment</td>
+</tr>
+<tr>
+<td><code>target</code></td>
+<td>A name from <code>[targets]</code></td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td>Variables set for the process. Values are literal strings</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>run<span class="w"> </span>dev<span class="w"> </span>--<span class="w"> </span>pytest<span class="w"> </span>-q
+grip<span class="w"> </span>shell<span class="w"> </span>dev</code></pre></figure>
+<p>Both start in your current directory. Nothing is deployed and no generation is made.</p>
+<h2 id="hooks">Hooks</h2>
+<p>A hook is a script that runs when a profile is applied. Its body is an ordinary file in the repository, read as bytes: reading <code>gripsack.toml</code> never executes anything.</p>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[hooks.bat-cache]</span>
+<span class="n">trigger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"post_link"</span>
+<span class="n">interpreter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">package</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"tools"</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bash"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"-e"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-u"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-o"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pipefail"</span><span class="p">]</span>
+<span class="n">body_file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hooks/bat-cache.bash"</span>
+<span class="n">env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">BAT</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">package</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bat"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bat"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">[profiles.home]</span>
+<span class="n">hooks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"bat-cache"</span><span class="p">]</span></code></pre></figure>
+<figure class="code"><figcaption>bat-cache.bash</figcaption><pre tabindex="0" role="region" aria-label="bat-cache.bash"><code class="language-bash"><span class="s2">"</span><span class="nv">$BAT</span><span class="s2">"</span><span class="w"> </span>cache<span class="w"> </span>--build</code></pre></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>trigger</code></td>
+<td><code>post_link</code> runs after the new generation is current. <code>on_remove</code> runs when the hook leaves the profile</td>
+</tr>
+<tr>
+<td><code>interpreter</code></td>
+<td>The package command that runs the body</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>Arguments passed to the interpreter before the body</td>
+</tr>
+<tr>
+<td><code>body_file</code></td>
+<td>Path of the script in the repository</td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td>Variables for the script. Each value is a typed reference to a path inside a package</td>
+</tr>
+</tbody>
+</table></div>
+<p>A profile runs the hooks it lists. Hooks run after the change is committed, so a failing hook is reported and does not undo the generation. A hook can run again after an interruption: write it so that running twice is harmless. <code>grip plan</code> shows hook bodies that are new since the last apply.</p>
+<h2 id="profiles">Profiles</h2>
+<p>A profile is what lands in your home directory. <code>grip plan NAME</code> and <code>grip apply NAME</code> act on that profile alone.</p>
+<h3 id="command-links">Command links</h3>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[profiles.home.command_links]</span>
+<span class="n">directory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.local/bin"</span>
+<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"bat"</span><span class="p">,</span><span class="w"> </span><span class="s2">"nvim"</span><span class="p">]</span></code></pre></figure>
+<p>Every command of the listed packages becomes a symlink in <code>directory</code>, pointing straight at the pinned executable. Add that directory to your <code>PATH</code> yourself.</p>
+<h3 id="files">Files</h3>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_tree"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"config/nvim"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/nvim"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"symlink"</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"config/starship.toml"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/starship.toml"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"symlink"</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"config/git/config"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/git/config"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"tracked_copy"</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"shell/bashrc.sh"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.bashrc"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"managed_block"</span>
+<span class="n">marker</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gripsack-shell"</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"artifact_file"</span><span class="p">,</span><span class="w"> </span><span class="n">package</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"flyline"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"libflyline.so.</span><span class="sel">{version.bare}</span><span class="s2">"</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.local/lib/bash/libflyline.so"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"symlink"</span>
+
+<span class="k">[[profiles.home.files]]</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"artifact_tree"</span><span class="p">,</span><span class="w"> </span><span class="n">package</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"tpm"</span><span class="p">,</span><span class="w"> </span><span class="n">include</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"bin"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bindings"</span><span class="p">,</span><span class="w"> </span><span class="s2">"scripts"</span><span class="p">,</span><span class="w"> </span><span class="s2">"tpm"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/tmux/plugins/tpm"</span>
+<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"symlink"</span></code></pre></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>source.kind</code></th>
+<th>Selects</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>repo_file</code></td>
+<td>One file in the repository, by <code>path</code></td>
+</tr>
+<tr>
+<td><code>repo_tree</code></td>
+<td>A directory in the repository. Each file under it is owned separately</td>
+</tr>
+<tr>
+<td><code>artifact_file</code></td>
+<td>One file inside a <code>package</code>, by <code>path</code></td>
+</tr>
+<tr>
+<td><code>artifact_tree</code></td>
+<td>Part of a package. <code>include</code> lists path prefixes, not globs</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th><code>ownership</code></th>
+<th>The destination is</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symlink</code></td>
+<td>A link to read-only content in the store</td>
+<td>Configuration the application only reads</td>
+</tr>
+<tr>
+<td><code>tracked_copy</code></td>
+<td>A real file. Later edits are detected and kept</td>
+<td>Files the application rewrites</td>
+</tr>
+<tr>
+<td><code>managed_block</code></td>
+<td>One section of a file, between markers named by <code>marker</code></td>
+<td>Shared files such as <code>~/.bashrc</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A <code>destination</code> is an absolute path or starts with <code>~/</code>, and lies outside the repository. Two entries may not claim the same destination, except managed blocks with different markers.</p>
+<p>Gripsack writes a destination only when it is absent or still holds what Gripsack last put there. A tracked copy you have edited is left alone. A file Gripsack never wrote is refused unless you pass <code>--take-over</code>.</p>
+<h2 id="commands">Commands</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>grip init [DIR]</code></td>
+<td>Write a starter <code>gripsack.toml</code></td>
+</tr>
+<tr>
+<td><code>grip check</code></td>
+<td>Validate the file. Changes nothing</td>
+</tr>
+<tr>
+<td><code>grip update [PACKAGE...]</code></td>
+<td>Resolve sources and write <code>gripsack.lock</code>. With names, only those packages move</td>
+</tr>
+<tr>
+<td><code>grip update --check</code></td>
+<td>Report what would move. Exit status 0 means current, 1 means changes, 2 means it could not finish</td>
+</tr>
+<tr>
+<td><code>grip plan [PROFILE...]</code></td>
+<td>List every change an apply would make</td>
+</tr>
+<tr>
+<td><code>grip apply [PROFILE...]</code></td>
+<td>Fetch what is missing, deploy the profiles and make a generation</td>
+</tr>
+<tr>
+<td><code>grip run ENV -- COMMAND</code></td>
+<td>Run one command in an environment</td>
+</tr>
+<tr>
+<td><code>grip shell ENV</code></td>
+<td>Open a shell in an environment</td>
+</tr>
+<tr>
+<td><code>grip generations</code></td>
+<td>List the generations kept on disk</td>
+</tr>
+<tr>
+<td><code>grip rollback [N]</code></td>
+<td>Return to the previous generation, or to generation N</td>
+</tr>
+<tr>
+<td><code>grip gc [--dry-run]</code></td>
+<td>Delete what no kept generation needs</td>
+</tr>
+<tr>
+<td><code>grip adopt PATH</code></td>
+<td>Bring an existing file or directory into the workspace, then stop for review</td>
+</tr>
+<tr>
+<td><code>grip why-owns PATH</code></td>
+<td>Say which profile owns a deployed path</td>
+</tr>
+<tr>
+<td><code>grip store-verify [--repair]</code></td>
+<td>Re-hash everything kept in the store. With <code>--repair</code>, remove what is corrupt so the next apply fetches it again</td>
+</tr>
+<tr>
+<td><code>grip doctor</code></td>
+<td>Check the installation and its state</td>
+</tr>
+<tr>
+<td><code>grip self-update [--check]</code></td>
+<td>Replace <code>grip</code> with the latest release</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Applies to</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--repo PATH</code></td>
+<td>Commands that read a workspace</td>
+<td>Use the workspace at PATH. The default is the current directory</td>
+</tr>
+<tr>
+<td><code>--take-over</code></td>
+<td><code>plan</code>, <code>apply</code></td>
+<td>Replace files at the selected destinations that Gripsack did not write</td>
+</tr>
+<tr>
+<td><code>--yes</code>, <code>-y</code></td>
+<td>Every command</td>
+<td>Answer confirmations, for scripts and CI</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>grip COMMAND --help</code> lists every option of the installed version.</p>
+<h2 id="state">State</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gripsack.toml</code>, <code>gripsack.lock</code></td>
+<td>What you want and the exact versions. In your repository</td>
+</tr>
+<tr>
+<td><code>~/.local/share/gripsack</code></td>
+<td>The store, generations and journals. <code>GRIPSACK_HOME</code> or <code>XDG_DATA_HOME</code> move it</td>
+</tr>
+</tbody>
+</table></div>
+<p>The state directory is not a cache. Do not delete parts of it by hand: <code>grip gc</code> reclaims space, and journals are what recovery reads after an interrupted apply.</p>
+<p>Set <code>GITHUB_TOKEN</code> or <code>GH_TOKEN</code> if you track more than a few GitHub releases, because anonymous API requests are limited to 60 per hour. <code>HTTPS_PROXY</code>, <code>NO_PROXY</code> and <code>SSL_CERT_FILE</code> are honored. The <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">operations notes</a> cover logs, limits and recovery.</p>
+</main>
+</div>
+<footer class="foot">
+  <nav aria-label="On the wiki">
+    <span>On the wiki</span>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Changelog">Changelog</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-0.7">Coming from 0.6x</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">Operations</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
+  </nav>
+  <p>Gripsack 0.7 (in development) · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+</footer>
+</body>
+</html>
