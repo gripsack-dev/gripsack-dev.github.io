@@ -88,4 +88,4 @@ In CI, `python3 generate.py | diff - gripsack.toml` catches a file that was edit
 | Sharing an environment | The repository and its lock | The lock reproduces it |
 | Reviewing a change | `grip plan`, and `git diff` on the file and the lock | Prints the plan |
 
-Releases before 0.7 did some of this themselves, with `grip up`, `grip jobs`, `grip task`, `grip package`, configuration linters, fetch plugins and a TypeScript SDK. All of that is gone. Gripsack 0.7 does not read the configuration or the state of earlier releases. [Coming from 0.6x]({{wiki}}/Migrating-to-0.7) explains how to start fresh.
+Releases before 1.0 did some of this themselves, with `grip up`, `grip jobs`, `grip task`, `grip package`, configuration linters, fetch plugins and a TypeScript SDK. All of that is gone. Gripsack 1.0 does not read the configuration or the state of earlier releases. [Coming from 0.6x]({{wiki}}/Migrating-to-1.0) explains how to start fresh.

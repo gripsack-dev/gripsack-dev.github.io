@@ -12,7 +12,7 @@ The pages describe Gripsack DOCUMENTS (below). install.sh and the released
 version come from the named commit of a local core clone, so the served
 installer is a released one. While that release is older than DOCUMENTS the
 site says so on every page and in its install sections; build from the
-core-v0.7.0 tag and those notices disappear.
+core-v1.0.0 tag and those notices disappear.
 
 Where things live:
   pages/index.html   landing page body
@@ -36,7 +36,7 @@ gripsack.toml. A .sh file directly in examples/ is a command listing and has
 no caption. A file under home/ or home.NAME/ is a dotfile, shown with
 {{file ...}}; if it is TOML it belongs to another program and may have any tables.
 Other substitutions: {{version}}, {{released}}, {{repo}}, {{wiki}}, {{tracking}}
-(the 0.7 tracking issue), {{rfc}} (the 0.7 RFC), and the blocks {{#development}}...{{/development}} and {{#released}}...{{/released}}.
+(the 1.0 tracking issue), {{rfc}} (the 1.0 RFC), and the blocks {{#development}}...{{/development}} and {{#released}}...{{/released}}.
 Fenced code in Markdown must name its language; Pygments highlights it at
 build time. Terminal sessions are ```console blocks. Long-tail material
 (changelog, FAQ, the guides to several machines and to validating configuration,
@@ -62,7 +62,7 @@ from pygments.lexers import get_lexer_by_name
 SRC = Path(__file__).resolve().parent
 OUT = SRC.parent / "public"
 EXAMPLES = SRC / "examples"
-DOCUMENTS = "0.7"
+DOCUMENTS = "1.0"
 SITE = "https://gripsack.dev"
 REPO = "https://github.com/gripsack-dev/gripsack"
 WIKI = f"{REPO}/wiki"
@@ -82,7 +82,7 @@ PAGES = {
 }
 LANGUAGES = {".toml": "toml", ".lock": "toml", ".sh": "bash", ".bash": "bash", ".bashrc": "bash",
              ".yaml": "yaml", ".service": "systemd", ".timer": "systemd", ".py": "python", "justfile": "make"}
-# The top-level names of gripsack.toml and gripsack.lock in 0.7; anything else in an example is a mistake.
+# The top-level names of gripsack.toml and gripsack.lock in 1.0; anything else in an example is a mistake.
 TABLES = {".toml": {"tools", "env", "environments", "files", "hooks", "home", "mirrors", "defaults"},
           ".lock": {"version", "tool"}}
 # Where the walkthrough keeps each example workspace; shown in front of its files' captions.
@@ -263,7 +263,7 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
     <a href="{WIKI}/FAQ">FAQ</a>
     <a href="{WIKI}/Multiple-machines">Multiple machines</a>
     <a href="{WIKI}/Validating-configs">Validating configs</a>
-    <a href="{WIKI}/Migrating-to-0.7">Coming from 0.6x</a>
+    <a href="{WIKI}/Migrating-to-1.0">Coming from 0.6x</a>
     <a href="{WIKI}/Operations">Operations</a>
     <a href="{WIKI}/Guarantees">Guarantees</a>
     <a href="{WIKI}/Design-history">Design history</a>
@@ -276,14 +276,14 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
 
 
 def build(released: str, installer: bytes) -> None:
-    # Every example must at least parse and use only the tables of the 0.7 format.
+    # Every example must at least parse and use only the tables of the 1.0 format.
     # A dotfile under home/ or home.NAME/ is another program's and only has to parse.
     for path in sorted([*EXAMPLES.rglob("*.toml"), *EXAMPLES.rglob("*.lock")]):
         tables = set(tomllib.loads(path.read_text()))
         if dotfile(path):
             continue
         unknown = tables - TABLES[path.suffix]
-        assert not unknown, f"{path}: not a table of the 0.7 format: {sorted(unknown)}"
+        assert not unknown, f"{path}: not a table of the 1.0 format: {sorted(unknown)}"
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(SRC / "assets", OUT / "assets", ignore=shutil.ignore_patterns("og.svg"))
