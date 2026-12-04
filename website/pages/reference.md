@@ -19,7 +19,7 @@ All tables are optional, and an empty file is valid. The file is data: there are
 | [`[mirrors]`](#mirrors) | Home only. URL prefixes to download from somewhere else |
 | [`[defaults]`](#choosing-a-release-file) | `libc`, the preferred kind of release file for the whole file |
 
-There is no version key. A file written for a future, incompatible format will say `schema = 2`, and 0.7 refuses it with "this file needs a newer grip".
+There is no version key. A file written for a future, incompatible format will say `schema = 2`, and 1.0 refuses it with "this file needs a newer grip".
 
 ## Project and home
 
@@ -265,31 +265,31 @@ Download, archive and concurrency limits are not in the file, because a cloned p
 
 ## Commands
 
-Names and meanings are fixed from 0.7.0. Later releases only add to this table.
+Names and meanings are fixed from 1.0.0. Later releases only add to this table.
 
 | Command | What it does | In |
 |---|---|---|
-| `grip init [DIR] [--home]` | Write a starter file. With `--home`, make this directory the home workspace | 0.7.0 |
-| `grip check` | Validate the file and the lock, offline, for every environment | 0.7.0 |
-| `grip lock [--check]` | Complete the lock | 0.7.0 |
-| `grip update [NAME…] [--check]` | Move pins to newer versions | 0.7.0 |
-| `grip sync [-e ENV]` | Fetch and unpack what the environment needs | 0.7.0 |
-| `grip run [-e ENV] [--] COMMAND…` | Run one command in the environment | 0.7.0 |
-| `grip shell [-e ENV]` | Open `$SHELL` in the environment | 0.7.0 |
-| `grip plan [ENV]` | List the change an apply would make in your home directory. ENV is a name or `default` | 0.7.0 |
-| `grip apply [ENV] [--take-over [PATH…]]` | Make that change, as a new generation | 0.7.0 |
-| `grip rollback [N]` | Return to the previous generation, or to generation N | 0.7.0 |
-| `grip generations` | List the generations kept | 0.7.0 |
-| `grip status [PATH]` | The home generation and the lock at a glance. With a path, who owns it | 0.7.0 |
-| `grip gc [--dry-run] [--keep N]` | Delete what nothing kept needs | 0.7.0 |
-| `grip doctor [--store] [--repair]` | Check the installation. `--store` re-hashes the store, `--repair` drops what is corrupt | 0.7.0 |
-| `grip self-update [--check]` | Replace `grip` with the latest release | 0.7.0 |
-| `grip add SPEC… [-e ENV]` | Add tools to the file and the lock: `grip add github:sharkdp/bat` | Coming in 0.7.1 |
-| `grip remove NAME…` | Remove tools from the file and the lock | Coming in 0.7.1 |
-| `grip adopt PATH` | Bring an existing file of your home into `home/` and take it over | Coming in 0.7.1 |
-| `grip env [-e ENV]` | Print the environment, for `eval` and `.envrc` | Coming in 0.7.2 |
-| `grip hook SHELL` | Shell activation: switch the project environment on `cd`, in bash, zsh and fish | Coming in 0.7.2 |
-| `grip status`, per destination | Which deployed files have drifted | Coming in 0.7.3 |
+| `grip init [DIR] [--home]` | Write a starter file. With `--home`, make this directory the home workspace | 1.0.0 |
+| `grip check` | Validate the file and the lock, offline, for every environment | 1.0.0 |
+| `grip lock [--check]` | Complete the lock | 1.0.0 |
+| `grip update [NAME…] [--check]` | Move pins to newer versions | 1.0.0 |
+| `grip sync [-e ENV]` | Fetch and unpack what the environment needs | 1.0.0 |
+| `grip run [-e ENV] [--] COMMAND…` | Run one command in the environment | 1.0.0 |
+| `grip shell [-e ENV]` | Open `$SHELL` in the environment | 1.0.0 |
+| `grip plan [ENV]` | List the change an apply would make in your home directory. ENV is a name or `default` | 1.0.0 |
+| `grip apply [ENV] [--take-over [PATH…]]` | Make that change, as a new generation | 1.0.0 |
+| `grip rollback [N]` | Return to the previous generation, or to generation N | 1.0.0 |
+| `grip generations` | List the generations kept | 1.0.0 |
+| `grip status [PATH]` | The home generation and the lock at a glance. With a path, who owns it | 1.0.0 |
+| `grip gc [--dry-run] [--keep N]` | Delete what nothing kept needs | 1.0.0 |
+| `grip doctor [--store] [--repair]` | Check the installation. `--store` re-hashes the store, `--repair` drops what is corrupt | 1.0.0 |
+| `grip self-update [--check]` | Replace `grip` with the latest release | 1.0.0 |
+| `grip add SPEC… [-e ENV]` | Add tools to the file and the lock: `grip add github:sharkdp/bat` | Coming in 1.1 |
+| `grip remove NAME…` | Remove tools from the file and the lock | Coming in 1.1 |
+| `grip adopt PATH` | Bring an existing file of your home into `home/` and take it over | Coming in 1.1 |
+| `grip env [-e ENV]` | Print the environment, for `eval` and `.envrc` | Coming in 1.2 |
+| `grip hook SHELL` | Shell activation: switch the project environment on `cd`, in bash, zsh and fish | Coming in 1.2 |
+| `grip status`, per destination | Which deployed files have drifted | Coming in 1.3 |
 
 | Option | Meaning |
 |---|---|
@@ -297,7 +297,7 @@ Names and meanings are fixed from 0.7.0. Later releases only add to this table.
 | `--home` | Use the home workspace even inside a project |
 | `--locked` | Fail instead of changing the lock |
 | `--yes` | Answer confirmations, for scripts and CI |
-| `--json` | Machine-readable output. On `check` and `plan` in 0.7.0; on every reporting command from 0.7.3 |
+| `--json` | Machine-readable output. On `check` and `plan` in 1.0.0; on every reporting command from 1.3 |
 
 Exit status: 0 success, 1 a `--check` found a difference, 2 anything else.
 
@@ -340,7 +340,7 @@ Everything Gripsack keeps is under `~/.local/share/gripsack`. `GRIPSACK_HOME` mo
 | `current` | A link to one generation. Links in your home directory point through it |
 | `pending` | The generation being left while an apply is unfinished |
 | `roots/` | What running shells and known projects still need, read by `grip gc` |
-| `format` | `1`. State from before 0.7 is refused with one message: move the directory away and apply again |
+| `format` | `1`. State from before 1.0 is refused with one message: move the directory away and apply again |
 
 Deleting the state directory loses the rollback history and the displaced files, and nothing else. Tools come back from the lock, files from the workspace. Do not delete parts of it by hand: `grip gc` reclaims space.
 

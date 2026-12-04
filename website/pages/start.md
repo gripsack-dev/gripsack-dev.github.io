@@ -5,7 +5,7 @@ One walk from nothing to a home directory you can roll back, a project anyone ca
 ## Install
 
 {{#development}}
-Gripsack 0.7.0 is not released yet, so this page describes how it will work. The installer below currently installs {{released}}, which is configured with `gripsack.ts` and does not read `gripsack.toml`. Terminal output on this page is illustrative: it follows the [accepted design]({{rfc}}), and versions, file names and wording will differ.
+Gripsack 1.0.0 is not released yet, so this page describes how it will work. The installer below currently installs {{released}}, which is configured with `gripsack.ts` and does not read `gripsack.toml`. Terminal output on this page is illustrative: it follows the [accepted design]({{rfc}}), and versions, file names and wording will differ.
 {{/development}}
 
 ```sh
@@ -102,7 +102,7 @@ Here `home/.bashrc` holds only the lines Gripsack should own. The rest of your `
 
 {{file dotfiles/home/.bashrc}}
 
-The second line is how the variables of `[env]` reach your shell. (From 0.7.2, one line of shell activation does this for you.)
+The second line is how the variables of `[env]` reach your shell. (From 1.2, one line of shell activation does this for you.)
 
 If you already have a `~/.config/git/config`, copy it into `home/.config/git/` now. A file that already has the same content as its source is simply taken into management, and nothing is overwritten.
 
@@ -204,7 +204,7 @@ Files
   use the source  grip apply --take-over ~/.config/starship.toml
 ```
 
-With `--take-over` the file from your repository wins, and your old version is not deleted: Gripsack keeps it, and puts it back if you roll back past this point or stop managing the path. (From 0.7.1, `grip adopt PATH` does the `cp` for you.)
+With `--take-over` the file from your repository wins, and your old version is not deleted: Gripsack keeps it, and puts it back if you roll back past this point or stop managing the path. (From 1.1, `grip adopt PATH` does the `cp` for you.)
 
 The same care applies later. If you edit a `copy` after it was deployed, apply and rollback leave your edit alone and tell you. Keep a backup of anything irreplaceable while you are getting started all the same. Gripsack is alpha software.
 
