@@ -45,7 +45,7 @@
   <nav aria-label="Site"><a href="/start.html">Get started</a><a href="/reference.html" aria-current=page>Reference</a><a href="/outside.html">Outside Gripsack</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
   <div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="false" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z"/></svg></button><button type="button" data-theme-set="system" aria-pressed="false" aria-label="System theme" title="System theme"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M6 13.5h4M8 11v2.5"/></svg></button></div>
 </header>
-<p class="notice"><strong>Gripsack 0.7 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
+<p class="notice"><strong>Gripsack 1.0 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
 <div class="doc">
 <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-file">The file</a></li><li><a href="#project-and-home">Project and home</a></li><li><a href="#tools">Tools</a></li><li><a href="#choosing-a-release-file">Choosing a release file</a></li><li><a href="#variables">Variables</a></li><li><a href="#environments">Environments</a></li><li><a href="#layers">Layers</a></li><li><a href="#files">Files</a></li><li><a href="#hooks">Hooks</a></li><li><a href="#home-settings">Home settings</a></li><li><a href="#the-lock">The lock</a></li><li><a href="#commands">Commands</a></li><li><a href="#how-apply-works">How apply works</a></li><li><a href="#state">State</a></li></ul></nav>
 <main id="main" class="prose">
@@ -96,7 +96,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>There is no version key. A file written for a future, incompatible format will say <code>schema = 2</code>, and 0.7 refuses it with "this file needs a newer grip".</p>
+<p>There is no version key. A file written for a future, incompatible format will say <code>schema = 2</code>, and 1.0 refuses it with "this file needs a newer grip".</p>
 <h2 id="project-and-home">Project and home</h2>
 <p>The same format is used in two places.</p>
 <div class="table"><table>
@@ -667,7 +667,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tbody>
 </table></div>
 <h2 id="commands">Commands</h2>
-<p>Names and meanings are fixed from 0.7.0. Later releases only add to this table.</p>
+<p>Names and meanings are fixed from 1.0.0. Later releases only add to this table.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -680,107 +680,107 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <tr>
 <td><code>grip init [DIR] [--home]</code></td>
 <td>Write a starter file. With <code>--home</code>, make this directory the home workspace</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip check</code></td>
 <td>Validate the file and the lock, offline, for every environment</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip lock [--check]</code></td>
 <td>Complete the lock</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip update [NAME…] [--check]</code></td>
 <td>Move pins to newer versions</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip sync [-e ENV]</code></td>
 <td>Fetch and unpack what the environment needs</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip run [-e ENV] [--] COMMAND…</code></td>
 <td>Run one command in the environment</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip shell [-e ENV]</code></td>
 <td>Open <code>$SHELL</code> in the environment</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip plan [ENV]</code></td>
 <td>List the change an apply would make in your home directory. ENV is a name or <code>default</code></td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip apply [ENV] [--take-over [PATH…]]</code></td>
 <td>Make that change, as a new generation</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip rollback [N]</code></td>
 <td>Return to the previous generation, or to generation N</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip generations</code></td>
 <td>List the generations kept</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip status [PATH]</code></td>
 <td>The home generation and the lock at a glance. With a path, who owns it</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip gc [--dry-run] [--keep N]</code></td>
 <td>Delete what nothing kept needs</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip doctor [--store] [--repair]</code></td>
 <td>Check the installation. <code>--store</code> re-hashes the store, <code>--repair</code> drops what is corrupt</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip self-update [--check]</code></td>
 <td>Replace <code>grip</code> with the latest release</td>
-<td>0.7.0</td>
+<td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip add SPEC… [-e ENV]</code></td>
 <td>Add tools to the file and the lock: <code>grip add github:sharkdp/bat</code></td>
-<td>Coming in 0.7.1</td>
+<td>Coming in 1.1</td>
 </tr>
 <tr>
 <td><code>grip remove NAME…</code></td>
 <td>Remove tools from the file and the lock</td>
-<td>Coming in 0.7.1</td>
+<td>Coming in 1.1</td>
 </tr>
 <tr>
 <td><code>grip adopt PATH</code></td>
 <td>Bring an existing file of your home into <code>home/</code> and take it over</td>
-<td>Coming in 0.7.1</td>
+<td>Coming in 1.1</td>
 </tr>
 <tr>
 <td><code>grip env [-e ENV]</code></td>
 <td>Print the environment, for <code>eval</code> and <code>.envrc</code></td>
-<td>Coming in 0.7.2</td>
+<td>Coming in 1.2</td>
 </tr>
 <tr>
 <td><code>grip hook SHELL</code></td>
 <td>Shell activation: switch the project environment on <code>cd</code>, in bash, zsh and fish</td>
-<td>Coming in 0.7.2</td>
+<td>Coming in 1.2</td>
 </tr>
 <tr>
 <td><code>grip status</code>, per destination</td>
 <td>Which deployed files have drifted</td>
-<td>Coming in 0.7.3</td>
+<td>Coming in 1.3</td>
 </tr>
 </tbody>
 </table></div>
@@ -810,7 +810,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 <tr>
 <td><code>--json</code></td>
-<td>Machine-readable output. On <code>check</code> and <code>plan</code> in 0.7.0; on every reporting command from 0.7.3</td>
+<td>Machine-readable output. On <code>check</code> and <code>plan</code> in 1.0.0; on every reporting command from 1.3</td>
 </tr>
 </tbody>
 </table></div>
@@ -896,7 +896,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 <tr>
 <td><code>format</code></td>
-<td><code>1</code>. State from before 0.7 is refused with one message: move the directory away and apply again</td>
+<td><code>1</code>. State from before 1.0 is refused with one message: move the directory away and apply again</td>
 </tr>
 </tbody>
 </table></div>
@@ -911,12 +911,12 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
     <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines">Multiple machines</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Validating-configs">Validating configs</a>
-    <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-0.7">Coming from 0.6x</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-1.0">Coming from 0.6x</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">Operations</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
   </nav>
-  <p>Gripsack 0.7 (in development) · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+  <p>Gripsack 1.0 (in development) · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
 </footer>
 </body>
 </html>
