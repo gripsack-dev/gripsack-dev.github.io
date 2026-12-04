@@ -25,6 +25,19 @@ gcc = { conda = "gcc", version = "15", with = ["gxx=15", "cmake", "ninja"], bin 
 [environments.cpp.env]
 CMAKE_GENERATOR = "Ninja"
 
+[environments.work.env]                     # a layer: grip apply work
+HTTPS_PROXY = "http://proxy.corp.example:3128"
+
+[environments.work.mirrors]                 # URL prefix = where to fetch it instead
+"https://github.com/"         = "https://artifactory.corp.example/github/"
+"https://conda.anaconda.org/" = "https://artifactory.corp.example/conda/"
+
+[environments.wsl.files]                    # a layer for machines with a Windows side
+"/mnt/c/Users/me/.wezterm.lua" = { copy = "windows/wezterm.lua" }
+
+[environments.laptop]                       # layers: the default, work, wsl, laptop
+extends = ["work", "wsl"]
+
 [files]                                     # home/ covers every other destination
 "~/.config/git/config"            = "copy"
 "~/.bashrc"                       = "block"
@@ -32,7 +45,6 @@ CMAKE_GENERATOR = "Ninja"
 "~/.config/fish"                  = { link = "configs/fish", exclude = ["*.bak"] }
 "~/.config/tmux/plugins/tpm"      = { tool = "tpm" }
 "~/.local/lib/bash/libflyline.so" = { tool = "flyline", path = "libflyline.so.*" }
-"/mnt/c/Users/me/.wezterm.lua"    = { copy = "windows/wezterm.lua" }
 
 [hooks]
 fonts = "hooks/fonts.sh"

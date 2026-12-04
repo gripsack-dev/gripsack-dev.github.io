@@ -81,7 +81,7 @@
     <dt>Scheduled jobs</dt><dd>systemd user units: two <code>"copy"</code> files, and a hook that enables the timer.</dd>
     <dt>Tasks</dt><dd>A <code>justfile</code> or <code>Makefile</code>, run as <code>grip run -- just test</code>.</dd>
     <dt>PyPI packages</dt><dd><code>uv</code> or <code>pip</code>, inside the environment. Gripsack pins the interpreter.</dd>
-    <dt>Machines that differ</dt><dd>A named environment per machine: <code>grip apply laptop</code>.</dd>
+    <dt>Several machines</dt><dd>No conditions, no probing. Layers in the same file and a <code>home.work/</code> directory: <a href="/start.html#several-machines"><code>grip apply work</code></a>.</dd>
     <dt>Secrets, system packages</dt><dd><code>sops</code> or <code>age</code>, and your distribution. Gripsack needs no root.</dd>
   </dl>
   <p><a href="/outside.html">How to do each of these outside Gripsack</a></p>

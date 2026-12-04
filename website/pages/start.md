@@ -1,6 +1,6 @@
 # Get started
 
-One walk from nothing to a home directory you can roll back and a project anyone can reproduce. Gripsack runs on Linux x86_64 and in WSL2.
+One walk from nothing to a home directory you can roll back, a project anyone can reproduce and one repository for all your machines. Gripsack runs on Linux x86_64 and in WSL2.
 
 ## Install
 
@@ -232,6 +232,10 @@ $ git add gripsack.toml gripsack.lock
 
 `grip` finds the file by walking up from the current directory, as Cargo does. Inside the shell, the project's commands come first on the `PATH` and everything you had before follows, so a project tool shadows a home tool of the same name and your other home tools stay available.
 
+The shell knows where it is. `grip shell` sets `GRIPSACK_SHELL` to the project's directory name, here `api` (`api:cpp` after `grip shell -e cpp`), and `GRIPSACK_ROOT` to the project's root. Gripsack leaves your prompt alone, so show the name there yourself. With [Starship](https://starship.rs) that is three lines:
+
+{{file dotfiles/home/.config/starship.toml}}
+
 A project never writes to your home directory. There is no plan and no generation, because there is nothing to undo: leave the shell and the tools are gone from your `PATH`. A colleague who clones the repository and runs `grip shell` gets the same bytes, because the lock names them. In CI, `grip run --locked -- just test` fails instead of changing the lock.
 
 `python` here is one Conda solve: `with` adds libraries to the same prefix, so `import numpy` works. Extra tools for some of the work go in a named environment, used with `grip shell -e NAME`. Both are in the [reference](/reference.html#tools).
@@ -254,8 +258,66 @@ In a project that is the whole update: the next `grip shell` uses the new pin. A
 
 To hold a tool back, add a version to its line, such as `"github:BurntSushi/ripgrep@14"`. The lock then never moves past 14.
 
+## Several machines
+
+One repository serves every machine you have: mostly the same, slightly different. A machine is an environment you apply. The top-level tables and `home/` are what every machine gets, and each named environment is a layer on top:
+
+{{toml machines/gripsack.toml}}
+
+```text
+~/dotfiles
+├── gripsack.toml
+├── gripsack.lock                 one lock, for every machine
+├── install.sh                    sets up a new machine
+├── hooks
+│   └── work-secrets.sh
+├── home                          every machine
+│   ├── .bashrc                   sources ~/.config/shell/rc.d/*.sh
+│   └── .config
+│       └── git
+│           └── config
+└── home.work                     laid over home/ where work is a layer
+    └── .config
+        ├── git
+        │   └── config            replaces the one above, and is still a copy
+        ├── shell
+        │   └── rc.d
+        │       └── 50-work.sh    the lines only work needs
+        └── uv
+            └── uv.toml           the company's package index
+```
+
+You name the machine's environment once. After that a plain `grip apply` stays on it:
+
+```sh
+grip apply work        # the work laptop: the default, then work
+grip apply             # later, on that laptop: still work
+grip plan vm           # from the laptop: what the VM would get
+grip apply default     # back to the default alone
+```
+
+- **Layers.** `extends` gives the order: the default, then the list as written, then the environment itself. So `vm` is the default, then `work`, then `vm`. A later layer wins by key: a variable by its name, a file by its path. Layers add or replace and never remove, and they are one level deep.
+- **Files.** `home.work/` is laid over `home/`. A file at the same path replaces the one in `home/` and keeps the mode `[files]` gave it. For a difference of a line or two, do not replace the whole file: `home/.bashrc` sources a directory of snippets, and a layer drops its own file there.
+- **Selection.** Only the name selects. Gripsack never looks at the host name, and `default` is reserved for the top-level tables.
+
+A new machine is then one line. Keep a script like this beside `gripsack.toml`:
+
+{{file machines/install.sh}}
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/YOU/dotfiles/main/install.sh | sh -s -- vm
+```
+
+`--locked` takes every pin from the lock, `--yes` makes the clone your home, and `--take-over` replaces the files the machine came with, keeping each one for a rollback.
+
+- **One lock.** `gripsack.lock` pins every tool of the file, so all machines get the same bytes, and each fetches only what its layers use.
+- **Mirrors.** A mirror changes where a download comes from, at fetch time only, for everything `grip` fetches on that machine. The lock keeps the upstream URL and the digest, so a mirror can never change what you get. Tools with a registry of their own (uv, pip, npm, cargo) are pointed at the company's index by their own configuration, an ordinary dotfile such as `home.work/.config/uv/uv.toml`.
+- **Secrets** stay outside. The `secrets` hook above asks `age`, `sops`, `pass` or a vault and writes the file itself.
+
+The [Multiple machines]({{wiki}}/Multiple-machines) guide on the wiki covers each of these in full, with corporate networks and machines that are rebuilt every week.
+
 ## Where next
 
 - The [reference](/reference.html) lists every table and key of `gripsack.toml`, the lock and every command.
 - [Outside Gripsack](/outside.html) shows services, scheduled jobs, tasks and PyPI packages with Compose, systemd, `just` and `uv`.
-- The [FAQ]({{wiki}}/FAQ) and [operations notes]({{wiki}}/Operations) are on the wiki.
+- On the wiki: [Multiple machines]({{wiki}}/Multiple-machines), [Validating configs]({{wiki}}/Validating-configs) before you commit them, the [FAQ]({{wiki}}/FAQ) and the [operations notes]({{wiki}}/Operations).

@@ -48,6 +48,8 @@ grip run -- just check
 
 Ordering, dependencies between recipes and arguments are the runner's job, and it already does them well.
 
+The same pattern checks your dotfiles. Gripsack places a configuration file and does not judge it, so validate it before you commit: a `check` recipe that runs each application's own checker through `grip run`, by hand or as a Git pre-commit hook. [Validating configs]({{wiki}}/Validating-configs) on the wiki has the recipes.
+
 ## PyPI packages with uv
 
 Gripsack pins the interpreter, and `uv` or `pip` installs from PyPI inside the environment. `uv` is a tool like any other, and its own `uv.lock` pins the packages:
@@ -61,21 +63,9 @@ grip run -- uv run pytest
 
 Libraries that exist as Conda packages can instead go in the interpreter's `with`, where they are solved together with it and pinned in `gripsack.lock`.
 
-## Machines that differ
-
-`gripsack.toml` has no conditions and never probes the machine. Declare a named environment for each machine that needs more than the default, and apply it by name:
-
-{{toml outside/machines.toml}}
-
-```sh
-grip apply laptop     # the default environment plus the laptop's additions
-```
-
-The choice is remembered, so later a plain `grip apply` on that machine deploys the same environment.
-
 ## Generated configuration
 
-There are no loops or variables either. When a file gets repetitive, write it with a program, in any language. You run the generator and commit its output. Gripsack only ever reads the result.
+`gripsack.toml` has no conditions, loops or variables. Machines that differ are [layers in the file](/start.html#several-machines). When a file gets repetitive, write it with a program, in any language. You run the generator and commit its output. Gripsack only ever reads the result.
 
 {{file outside/generate.py}}
 
@@ -91,9 +81,10 @@ In CI, `python3 generate.py | diff - gripsack.toml` catches a file that was edit
 | Need | Use | Gripsack's part |
 |---|---|---|
 | A wrapper around a command | A script under `home/.local/bin/` | Links it |
-| Secrets | `sops`, `age` or `pass`, called from a hook | Nothing. The store is not a secret store |
+| Secrets | `age`, `sops`, `pass` or a vault, called from a hook | Runs the hook. No secret enters the repository or the store |
+| A package index for uv, pip, npm or cargo | The tool's own configuration file, under `home/` or [`home.NAME/`](/start.html#several-machines) | Links it |
 | System packages, anything that needs root | Your distribution | Nothing |
-| Checking an application's configuration | The application's own checker, in a recipe or in CI | Nothing |
+| Validating a configuration file | The application's own checker, [before you commit]({{wiki}}/Validating-configs) | Nothing. File checks are gone |
 | Sharing an environment | The repository and its lock | The lock reproduces it |
 | Reviewing a change | `grip plan`, and `git diff` on the file and the lock | Prints the plan |
 
