@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Outside Gripsack · Gripsack</title>
-<meta name="description" content="Pinned tools from GitHub releases, Git and Conda, named environments, and owned files in your home directory, described in one gripsack.toml. Plan, apply, roll back. Linux and WSL2.">
+<meta name="description" content="One line per tool in gripsack.toml, every byte pinned in gripsack.lock. In a repository, grip shell opens a shell with the project's tools. In your dotfiles, grip apply deploys tools and files to your home directory, with generations and rollback. Linux and WSL2.">
 <meta name="color-scheme" content="light dark">
 <meta property="og:title" content="Outside Gripsack · Gripsack">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gripsack.dev/outside.html">
 <meta property="og:site_name" content="Gripsack">
-<meta property="og:description" content="Pinned tools from GitHub releases, Git and Conda, named environments, and owned files in your home directory, described in one gripsack.toml. Plan, apply, roll back. Linux and WSL2.">
+<meta property="og:description" content="One line per tool in gripsack.toml, every byte pinned in gripsack.lock. In a repository, grip shell opens a shell with the project's tools. In your dotfiles, grip apply deploys tools and files to your home directory, with generations and rollback. Linux and WSL2.">
 <meta property="og:image" content="https://gripsack.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="627">
@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://gripsack.dev/outside.html">
 <link rel="icon" href="/assets/icon.svg?v=afca783d" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css?v=e5223e46">
+<link rel="stylesheet" href="/assets/site.css?v=b3b8f8ad">
 <script>
 (function (d, root) {
   function show(theme) {
@@ -45,20 +45,16 @@
   <nav aria-label="Site"><a href="/start.html">Get started</a><a href="/reference.html">Reference</a><a href="/outside.html" aria-current=page>Outside Gripsack</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
   <div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="false" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z"/></svg></button><button type="button" data-theme-set="system" aria-pressed="false" aria-label="System theme" title="System theme"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M6 13.5h4M8 11v2.5"/></svg></button></div>
 </header>
-<p class="notice"><strong>Gripsack 0.7 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/455">Follow the work</a></p>
+<p class="notice"><strong>Gripsack 0.7 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
 <div class="doc">
-<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#services-with-compose">Services with Compose</a></li><li><a href="#scheduled-jobs-with-systemd">Scheduled jobs with systemd</a></li><li><a href="#tasks-with-just-or-make">Tasks with just or make</a></li><li><a href="#generated-configuration">Generated configuration</a></li><li><a href="#everything-else-that-left">Everything else that left</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#services-with-compose">Services with Compose</a></li><li><a href="#scheduled-jobs-with-systemd">Scheduled jobs with systemd</a></li><li><a href="#tasks-with-just-or-make">Tasks with just or make</a></li><li><a href="#pypi-packages-with-uv">PyPI packages with uv</a></li><li><a href="#machines-that-differ">Machines that differ</a></li><li><a href="#generated-configuration">Generated configuration</a></li><li><a href="#everything-else">Everything else</a></li></ul></nav>
 <main id="main" class="prose">
 <h1 id="outside-gripsack">Outside Gripsack</h1>
-<p>Gripsack 0.7 pins tools, runs environments and owns files. It no longer runs containers, schedules jobs, executes task graphs or evaluates code. Those needs did not go away: each one already has a tool that does it properly. Gripsack's part is to put that tool's files in place, pinned and reversible, like any other file.</p>
+<p>Gripsack pins tools, opens environments and places files. It does not run containers, schedule jobs, run tasks, install PyPI packages or evaluate code. Those needs did not go away: each one already has a tool that does it properly. Gripsack's part is to pin that tool and put its files in place, reversibly, like any other file.</p>
 <h2 id="services-with-compose">Services with Compose</h2>
 <p>For a project database, keep <code>compose.yaml</code> in the project and run Docker Compose. There is nothing to declare.</p>
-<p>For a service that belongs to your machine and not to one project, deploy the file with your profile:</p>
-<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[[profiles.home.files]]</span>
-<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"stacks/postgres/compose.yaml"</span><span class="w"> </span><span class="p">}</span>
-<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/stacks/postgres/compose.yaml"</span>
-<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"symlink"</span></code></pre></figure>
-<figure class="code"><figcaption>compose.yaml</figcaption><pre tabindex="0" role="region" aria-label="compose.yaml"><code class="language-yaml"><span class="nt">services</span><span class="p">:</span>
+<p>For a service that belongs to your machine and not to one project, put the file under <code>home/</code> in your home workspace. There is still nothing to declare: it is linked to the same path under <code>~</code>.</p>
+<figure class="code"><figcaption>home/.config/stacks/postgres/compose.yaml</figcaption><pre tabindex="0" role="region" aria-label="home/.config/stacks/postgres/compose.yaml"><code class="language-yaml"><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">postgres</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres@sha256:979bccfde35445db618c65107d27d08c6c21339d8dc3ad4c830c6633947be0e4</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"127.0.0.1:5432:5432"</span><span class="p p-Indicator">]</span>
@@ -72,38 +68,29 @@
 
 <span class="nt">volumes</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">pgdata</span><span class="p">:</span></code></pre></figure>
-<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>apply<span class="w"> </span>home
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>apply
 docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>~/.config/stacks/postgres/compose.yaml<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--wait
 docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>~/.config/stacks/postgres/compose.yaml<span class="w"> </span>down<span class="w">     </span><span class="c1"># keeps the volume</span></code></pre></figure>
 <p>Pin the image by digest and bind ports to <code>127.0.0.1</code>, as above. Gripsack does not start or stop containers, and rolling back a generation restores the file, not the database.</p>
 <h2 id="scheduled-jobs-with-systemd">Scheduled jobs with systemd</h2>
-<p>A timer is two unit files in <code>~/.config/systemd/user</code>. Deploy them as tracked copies, so that systemd sees real files and not links into the store, and enable the timer by hand or in a hook:</p>
-<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[profiles.home]</span>
-<span class="n">hooks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"enable-timers"</span><span class="p">]</span>
+<p>A timer is two unit files in <code>~/.config/systemd/user</code>. Deploy them as copies, so that systemd sees real files and not links, and enable the timer in a hook:</p>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[tools]</span>
+<span class="n">restic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda:restic"</span>
 
-<span class="k">[[profiles.home.files]]</span>
-<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"systemd/backup.service"</span><span class="w"> </span><span class="p">}</span>
-<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/systemd/user/backup.service"</span>
-<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"tracked_copy"</span>
+<span class="k">[files]</span>
+<span class="s2">"~/.config/systemd/user/backup.service"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"copy"</span>
+<span class="s2">"~/.config/systemd/user/backup.timer"</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">"copy"</span>
 
-<span class="k">[[profiles.home.files]]</span>
-<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">kind</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"repo_file"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"systemd/backup.timer"</span><span class="w"> </span><span class="p">}</span>
-<span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.config/systemd/user/backup.timer"</span>
-<span class="n">ownership</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"tracked_copy"</span>
-
-<span class="k">[hooks.enable-timers]</span>
-<span class="n">trigger</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"post_link"</span>
-<span class="n">interpreter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">package</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"tools"</span><span class="p">,</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bash"</span><span class="w"> </span><span class="p">}</span>
-<span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"-e"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-u"</span><span class="p">,</span><span class="w"> </span><span class="s2">"-o"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pipefail"</span><span class="p">]</span>
-<span class="n">body_file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hooks/enable-timers.bash"</span></code></pre></figure>
-<figure class="code"><figcaption>backup.service</figcaption><pre tabindex="0" role="region" aria-label="backup.service"><code class="language-systemd"><span class="k">[Unit]</span>
+<span class="k">[hooks]</span>
+<span class="n">enable-timers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hooks/enable-timers.sh"</span></code></pre></figure>
+<figure class="code"><figcaption>home/.config/systemd/user/backup.service</figcaption><pre tabindex="0" role="region" aria-label="home/.config/systemd/user/backup.service"><code class="language-systemd"><span class="k">[Unit]</span>
 <span class="na">Description</span><span class="o">=</span><span class="s">Back up ~/notes</span>
 
 <span class="k">[Service]</span>
 <span class="na">Type</span><span class="o">=</span><span class="s">oneshot</span>
 <span class="na">EnvironmentFile</span><span class="o">=</span><span class="s">%h/.config/restic/env</span>
 <span class="na">ExecStart</span><span class="o">=</span><span class="s">%h/.local/bin/restic backup %h/notes</span></code></pre></figure>
-<figure class="code"><figcaption>backup.timer</figcaption><pre tabindex="0" role="region" aria-label="backup.timer"><code class="language-systemd"><span class="k">[Unit]</span>
+<figure class="code"><figcaption>home/.config/systemd/user/backup.timer</figcaption><pre tabindex="0" role="region" aria-label="home/.config/systemd/user/backup.timer"><code class="language-systemd"><span class="k">[Unit]</span>
 <span class="na">Description</span><span class="o">=</span><span class="s">Back up ~/notes every night</span>
 
 <span class="k">[Timer]</span>
@@ -112,90 +99,107 @@ docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> 
 
 <span class="k">[Install]</span>
 <span class="na">WantedBy</span><span class="o">=</span><span class="s">timers.target</span></code></pre></figure>
-<figure class="code"><figcaption>enable-timers.bash</figcaption><pre tabindex="0" role="region" aria-label="enable-timers.bash"><code class="language-bash">systemctl<span class="w"> </span>--user<span class="w"> </span>daemon-reload
+<figure class="code"><figcaption>hooks/enable-timers.sh</figcaption><pre tabindex="0" role="region" aria-label="hooks/enable-timers.sh"><code class="language-bash"><span class="ch">#!/bin/sh</span>
+systemctl<span class="w"> </span>--user<span class="w"> </span>daemon-reload
 systemctl<span class="w"> </span>--user<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>backup.timer</code></pre></figure>
-<p><code>ExecStart</code> names a command link the profile already deploys, so the job runs the pinned tool. Check on it with <code>systemctl --user list-timers</code>. Before you take the units out of the profile, run <code>systemctl --user disable --now backup.timer</code>.</p>
+<p><code>ExecStart</code> names a command that Gripsack links into <code>~/.local/bin</code>, so the job runs the pinned tool. The hook starts with <code>#!/bin/sh</code>, so it runs with the machine's own shell, and it is harmless to run twice. Check on the timer with <code>systemctl --user list-timers</code>. Before you take the units out of your home workspace, run <code>systemctl --user disable --now backup.timer</code>.</p>
 <p>This needs a systemd user session. In WSL2, enable systemd in <code>/etc/wsl.conf</code>.</p>
 <h2 id="tasks-with-just-or-make">Tasks with just or make</h2>
-<p>Recipes live in a <code>justfile</code> or a <code>Makefile</code> in the project. Run them inside an environment so that they use the pinned tools. <code>just</code> itself can be one of those tools:</p>
-<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[packages.just]</span>
-<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"github_release"</span>
-<span class="n">repo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"casey/just"</span>
-<span class="n">asset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"just-</span><span class="sel">{version}</span><span class="s2">-x86_64-unknown-linux-musl.tar.gz"</span>
-<span class="n">commands</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">just</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"just"</span><span class="w"> </span><span class="p">}</span>
-
-<span class="k">[environments.dev]</span>
-<span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"python"</span><span class="p">,</span><span class="w"> </span><span class="s2">"just"</span><span class="p">]</span>
-<span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"linux"</span></code></pre></figure>
-<figure class="code"><figcaption>justfile</figcaption><pre tabindex="0" role="region" aria-label="justfile"><code class="language-make"><span class="nf">lint</span><span class="o">:</span>
+<p>Recipes live in a <code>justfile</code> or a <code>Makefile</code> in the project. Run them inside the project environment so that they use the pinned tools. <code>just</code> itself is one of those tools:</p>
+<figure class="code"><figcaption>~/src/api/gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="~/src/api/gripsack.toml"><code class="language-toml"><span class="k">[tools]</span>
+<span class="n">python</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">conda</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"python"</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"3.13"</span><span class="p">,</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"pytest"</span><span class="p">,</span><span class="w"> </span><span class="s2">"numpy"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="n">ruff</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">"github:astral-sh/ruff"</span>
+<span class="n">just</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s2">"github:casey/just"</span></code></pre></figure>
+<figure class="code"><figcaption>~/src/api/justfile</figcaption><pre tabindex="0" role="region" aria-label="~/src/api/justfile"><code class="language-make"><span class="nf">lint</span><span class="o">:</span>
 <span class="w">    </span>ruff<span class="w"> </span>check<span class="w"> </span>.
 
 <span class="nf">test</span><span class="o">:</span>
-<span class="w">    </span>pytest<span class="w"> </span>-q
+<span class="w">    </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q
 
 <span class="nf">check</span><span class="o">:</span><span class="w"> </span><span class="n">lint</span> <span class="n">test</span></code></pre></figure>
-<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>run<span class="w"> </span>dev<span class="w"> </span>--<span class="w"> </span>just<span class="w"> </span>check</code></pre></figure>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>just<span class="w"> </span>check</code></pre></figure>
 <p>Ordering, dependencies between recipes and arguments are the runner's job, and it already does them well.</p>
+<h2 id="pypi-packages-with-uv">PyPI packages with uv</h2>
+<p>Gripsack pins the interpreter, and <code>uv</code> or <code>pip</code> installs from PyPI inside the environment. <code>uv</code> is a tool like any other, and its own <code>uv.lock</code> pins the packages:</p>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[tools]</span>
+<span class="n">python</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda:python@3.13"</span>
+<span class="n">uv</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s2">"github:astral-sh/uv"</span></code></pre></figure>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>uv<span class="w"> </span>sync
+grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>pytest</code></pre></figure>
+<p>Libraries that exist as Conda packages can instead go in the interpreter's <code>with</code>, where they are solved together with it and pinned in <code>gripsack.lock</code>.</p>
+<h2 id="machines-that-differ">Machines that differ</h2>
+<p><code>gripsack.toml</code> has no conditions and never probes the machine. Declare a named environment for each machine that needs more than the default, and apply it by name:</p>
+<figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[environments.laptop.tools]</span>
+<span class="n">helix</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda:helix"</span>
+
+<span class="k">[environments.laptop.files]</span>
+<span class="s2">"~/.config/sway/config"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"machines/laptop/sway.config"</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">[environments.server.tools]</span>
+<span class="n">htop</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"conda:htop"</span></code></pre></figure>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>apply<span class="w"> </span>laptop<span class="w">     </span><span class="c1"># the default environment plus the laptop's additions</span></code></pre></figure>
+<p>The choice is remembered, so later a plain <code>grip apply</code> on that machine deploys the same environment.</p>
 <h2 id="generated-configuration">Generated configuration</h2>
-<p><code>gripsack.toml</code> has no loops or conditions. When a file gets repetitive, write it with a program, in any language. You run the generator and commit its output. Gripsack only ever reads the result.</p>
+<p>There are no loops or variables either. When a file gets repetitive, write it with a program, in any language. You run the generator and commit its output. Gripsack only ever reads the result.</p>
 <figure class="code"><figcaption>generate.py</figcaption><pre tabindex="0" role="region" aria-label="generate.py"><code class="language-python"><span class="ch">#!/usr/bin/env python3</span>
-<span class="sd">"""Write the repetitive part of gripsack.toml. You run this; grip never does."""</span>
+<span class="sd">"""Write gripsack.toml from a shorter description. You run this; grip never does."""</span>
 
-<span class="n">TOOLS</span> <span class="o">=</span> <span class="p">{</span>  <span class="c1"># package: (repository, release asset, command)</span>
-    <span class="s2">"ripgrep"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"BurntSushi/ripgrep"</span><span class="p">,</span> <span class="s2">"ripgrep-</span><span class="si">{version}</span><span class="s2">-x86_64-unknown-linux-musl.tar.gz"</span><span class="p">,</span> <span class="s2">"rg"</span><span class="p">),</span>
-    <span class="s2">"fd"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"sharkdp/fd"</span><span class="p">,</span> <span class="s2">"fd-</span><span class="si">{version}</span><span class="s2">-x86_64-unknown-linux-musl.tar.gz"</span><span class="p">,</span> <span class="s2">"fd"</span><span class="p">),</span>
-    <span class="s2">"bat"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"sharkdp/bat"</span><span class="p">,</span> <span class="s2">"bat-</span><span class="si">{version}</span><span class="s2">-x86_64-unknown-linux-musl.tar.gz"</span><span class="p">,</span> <span class="s2">"bat"</span><span class="p">),</span>
-<span class="p">}</span>
+<span class="n">RELEASES</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"BurntSushi/ripgrep"</span><span class="p">,</span> <span class="s2">"sharkdp/fd"</span><span class="p">,</span> <span class="s2">"sharkdp/bat"</span><span class="p">,</span> <span class="s2">"casey/just"</span><span class="p">]</span>
+<span class="n">MACHINES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"laptop"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"helix"</span><span class="p">,</span> <span class="s2">"gh"</span><span class="p">],</span> <span class="s2">"server"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"htop"</span><span class="p">,</span> <span class="s2">"tmux"</span><span class="p">]}</span>  <span class="c1"># Conda packages</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="s2">"gripsack.head.toml"</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">(),</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
-<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="p">(</span><span class="n">repo</span><span class="p">,</span> <span class="n">asset</span><span class="p">,</span> <span class="n">command</span><span class="p">)</span> <span class="ow">in</span> <span class="n">TOOLS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""</span>
-<span class="s2">[packages.</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">]</span>
-<span class="s2">source = "github_release"</span>
-<span class="s2">repo = "</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s2">"</span>
-<span class="s2">asset = "</span><span class="si">{</span><span class="n">asset</span><span class="si">}</span><span class="s2">"</span>
-<span class="s2">archive_root = "single_directory"</span>
-<span class="s2">commands = </span><span class="se">{{</span><span class="s2"> </span><span class="si">{</span><span class="n">command</span><span class="si">}</span><span class="s2"> = "</span><span class="si">{</span><span class="n">command</span><span class="si">}</span><span class="s2">" </span><span class="se">}}</span><span class="s2">"""</span><span class="p">)</span></code></pre></figure>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"[tools]"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">repo</span> <span class="ow">in</span> <span class="n">RELEASES</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">repo</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> = "github:</span><span class="si">{</span><span class="n">repo</span><span class="si">}</span><span class="s1">"'</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">machine</span><span class="p">,</span> <span class="n">packages</span> <span class="ow">in</span> <span class="n">MACHINES</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="se">\n</span><span class="s2">[environments.</span><span class="si">{</span><span class="n">machine</span><span class="si">}</span><span class="s2">.tools]"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">package</span> <span class="ow">in</span> <span class="n">packages</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">package</span><span class="si">}</span><span class="s1"> = "conda:</span><span class="si">{</span><span class="n">package</span><span class="si">}</span><span class="s1">"'</span><span class="p">)</span></code></pre></figure>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">python3<span class="w"> </span>generate.py<span class="w"> </span>&gt;<span class="w"> </span>gripsack.toml
 grip<span class="w"> </span>check</code></pre></figure>
 <p>In CI, <code>python3 generate.py | diff - gripsack.toml</code> catches a file that was edited without its generator.</p>
-<p>For machines that differ, the simplest generator is none at all: declare one profile per machine and apply it by name, as in <code>grip apply laptop</code>.</p>
-<h2 id="everything-else-that-left">Everything else that left</h2>
+<h2 id="everything-else">Everything else</h2>
 <div class="table"><table>
 <thead>
 <tr>
-<th>Before 0.7</th>
-<th>Now</th>
+<th>Need</th>
+<th>Use</th>
+<th>Gripsack's part</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Configuration linters (<code>griplint</code>)</td>
-<td>Run the tool's own checker in a recipe or in CI before <code>grip apply</code></td>
+<td>A wrapper around a command</td>
+<td>A script under <code>home/.local/bin/</code></td>
+<td>Links it</td>
 </tr>
 <tr>
-<td>Package sharing (<code>grip package</code>)</td>
-<td>Share the repository. <code>gripsack.lock</code> gives the other machine the same versions</td>
+<td>Secrets</td>
+<td><code>sops</code>, <code>age</code> or <code>pass</code>, called from a hook</td>
+<td>Nothing. The store is not a secret store</td>
 </tr>
 <tr>
-<td><code>grip snapshot</code>, <code>grip diff</code>, saved plans</td>
-<td><code>grip plan</code> is the review. <code>git diff</code> shows what changed in the file and the lock</td>
+<td>System packages, anything that needs root</td>
+<td>Your distribution</td>
+<td>Nothing</td>
 </tr>
 <tr>
-<td>Fetch plugins</td>
-<td>A GitHub release, a Git revision or a Conda package</td>
+<td>Checking an application's configuration</td>
+<td>The application's own checker, in a recipe or in CI</td>
+<td>Nothing</td>
 </tr>
 <tr>
-<td>Probes, <code>when</code>, <code>hasTag</code></td>
-<td>One profile per machine, or a generator</td>
+<td>Sharing an environment</td>
+<td>The repository and its lock</td>
+<td>The lock reproduces it</td>
 </tr>
 <tr>
-<td><code>gripsack.ts</code> and the TypeScript SDK</td>
-<td><code>gripsack.toml</code></td>
+<td>Reviewing a change</td>
+<td><code>grip plan</code>, and <code>git diff</code> on the file and the lock</td>
+<td>Prints the plan</td>
 </tr>
 </tbody>
 </table></div>
-<p>Gripsack 0.7 does not read the configuration or the state of earlier releases. <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-0.7">Coming from 0.6x</a> explains how to start fresh.</p>
+<p>Releases before 0.7 did some of this themselves, with <code>grip up</code>, <code>grip jobs</code>, <code>grip task</code>, <code>grip package</code>, configuration linters, fetch plugins and a TypeScript SDK. All of that is gone. Gripsack 0.7 does not read the configuration or the state of earlier releases. <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-0.7">Coming from 0.6x</a> explains how to start fresh.</p>
 </main>
 </div>
 <footer class="foot">
