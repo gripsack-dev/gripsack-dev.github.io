@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up ~/notes
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/restic/env
+ExecStart=%h/.local/bin/restic backup %h/notes

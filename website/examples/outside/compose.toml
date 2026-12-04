@@ -1,0 +1,4 @@
+[[profiles.home.files]]
+source = { kind = "repo_file", path = "stacks/postgres/compose.yaml" }
+destination = "~/.config/stacks/postgres/compose.yaml"
+ownership = "symlink"

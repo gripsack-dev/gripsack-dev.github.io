@@ -1,23 +1,34 @@
 #!/usr/bin/env python3
-"""Build static pages locally from the site tree and a selected core Git commit.
+"""Render the Gripsack site into public/: static HTML and one stylesheet, no JavaScript.
 
-    uv run --with markdown python website/build.py --core ../gripsack --core-ref HEAD
+    uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v0.63.0
     python3 -m http.server 8000 --directory public
     python3 website/publish.py
 
-The core version and existing installer are read from local Git objects.
-This is documentation rendering, not signature or release admission.
-Pages only uploads/deploys the resulting static commit; it never builds products.
-Paper is the CSS default, including previews without JavaScript. The shared
-palette control offers its Paper Dark companion alongside the optional editor
-palettes and retains the saved browser choice.
-Build before previewing: public/ is generated, including the documentation shell.
-Use a released --core-ref when checking download links; a moving HEAD can name
-an unpublished version. Rendering alone does not publish the site.
-Syntax highlighting is local Prism 1.30.0 in assets/syntax.js, with the upstream
-license shipped beside it. Keep fenced-code language labels explicit; sh/bash
-are equivalent, while text blocks stay plain. The shared asset hash covers the
-bundle so nested documentation and the landing page update together.
+The pages describe Gripsack DOCUMENTS (below). install.sh and the released
+version come from the named commit of a local core clone, so the served
+installer is a released one. While that release is older than DOCUMENTS the
+site says so on every page and in its install sections; build from the
+core-v0.7.0 tag and those notices disappear.
+
+Where things live:
+  pages/index.html   landing page body
+  pages/*.md         start, reference, outside, 404
+  examples/          every TOML example and companion file shown on the site
+  assets/            site.css, icon.svg, og.png (rendered from og.svg)
+
+Pages never contain TOML. They cut it from examples/ with a directive on its
+own line, so syntax is corrected in one place:
+  {{toml gripsack.toml}}                              the whole file
+  {{toml gripsack.toml: packages.ripgrep, profiles.home.files#3}}
+        named tables in the order listed; `top` is the text before the first
+        table and #n the nth entry of an array of tables
+  {{file outside/backup.timer}}                       any other example file
+Other substitutions: {{version}}, {{released}}, {{repo}}, {{wiki}}, and the
+blocks {{#development}}...{{/development}} and {{#released}}...{{/released}}.
+Fenced code in Markdown must name its language; Pygments highlights it at
+build time. Long-tail material (changelog, FAQ, operations, guarantees,
+design history) is on the GitHub wiki.
 """
 
 from __future__ import annotations
@@ -30,392 +41,215 @@ import shutil
 import subprocess
 import tomllib
 from pathlib import Path
-from typing import Callable
 
 import markdown
+from pygments import highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import get_lexer_by_name
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "public"
-
-
-REPO = "https://github.com/gripsack-dev/gripsack"
-
+SRC = Path(__file__).resolve().parent
+OUT = SRC.parent / "public"
+EXAMPLES = SRC / "examples"
+DOCUMENTS = "0.7"
 SITE = "https://gripsack.dev"
-OG_IMAGE = f"{SITE}/assets/og.png"
-OG_ALT = ("gripsack — a traveler's satchel holding a config file and a "
-          "terminal chip, beside the tagline 'Your environment, in one workspace.'")
+REPO = "https://github.com/gripsack-dev/gripsack"
+WIKI = f"{REPO}/wiki"
+TAGLINE = "your tools, environments and dotfiles in one TOML file"
+DESCRIPTION = ("Pinned tools from GitHub releases, Git and Conda, named environments, and owned "
+               "files in your home directory, described in one gripsack.toml. Plan, apply, "
+               "roll back. Linux and WSL2.")
 
-
-def og_meta(title: str, path: str) -> str:
-    """Social preview tags; scrapers require an absolute image URL."""
-    return f"""<meta property="og:title" content="{title}">
-<meta property="og:type" content="website">
-<meta property="og:url" content="{SITE}/{path}">
-<meta property="og:description" content="Declare native packages, environments, dotfiles and tasks in one workspace. Manage explicit Docker Engine services and review changes before applying.">
-<meta property="og:image" content="{OG_IMAGE}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="627">
-<meta property="og:image:alt" content="{OG_ALT}">
-<meta name="twitter:card" content="summary_large_image">"""
-
-# Cache-busting: content hash of the shared assets, stamped into every
-# css/js URL as ?v=…
-_ASSET_VERSION: str | None = None
-
-
-
-
-def site_version() -> str:
-    """Version of the explicitly selected local core source."""
-    return RELEASE["version"]
-
-
-def asset_version() -> str:
-    global _ASSET_VERSION
-    if _ASSET_VERSION is None:
-        h = hashlib.sha1()
-        for name in ("site.css", "syntax.js", "site.js"):
-            h.update((ROOT / "website" / "assets" / name).read_bytes())
-        for path in sorted((ROOT / "website" / "anim").glob("*.html")):
-            h.update(path.read_bytes())
-        _ASSET_VERSION = h.hexdigest()[:8]
-    return _ASSET_VERSION
-
-
-# Canonical product docs: url-slug -> (source file, nav label).
-PAGES: dict[str, tuple[str, str]] = {
-    "install": ("doc/install.md", "install"),
-    "workspaces": ("doc/workspaces.md", "your first workspace"),
-    "packages": ("doc/packages.md", "packages"),
-    "environments": ("doc/environments.md", "environments"),
-    "adopting": ("doc/adopting.md", "profiles & dotfiles"),
-    "services": ("doc/services.md", "Docker services"),
-    "tasks": ("doc/tasks.md", "tasks & checks"),
-    "schedules": ("doc/schedules.md", "scheduled tasks"),
-    "fetchers": ("doc/fetchers.md", "sources & locks"),
-    "review": ("doc/review.md", "review & saved plans"),
-    "sharing": ("doc/sharing.md", "sharing packages"),
-    "settings": ("doc/settings.md", "settings"),
-    "settings/reference": ("doc/settings/reference.md", "settings reference"),
-    "runs": ("doc/runs.md", "run logs"),
-    "skills": ("doc/skills.md", "agent skills"),
-    "guarantees": ("doc/guarantees.md", "how it stays safe"),
-    "safety": ("doc/safety.md", "safety & recovery"),
-    "architecture": ("doc/architecture.md", "how it works"),
-    "compare": ("doc/compare.md", "where it fits"),
-    "changelog": ("doc/changelog.md", "what's new"),
-    "builds": ("doc/builds.md", "retired source builder"),
+# slug -> (source, navigation label). The first four are the whole site.
+PAGES = {
+    "index": ("pages/index.html", ""),
+    "start": ("pages/start.md", "Get started"),
+    "reference": ("pages/reference.md", "Reference"),
+    "outside": ("pages/outside.md", "Outside Gripsack"),
+    "404": ("pages/404.md", ""),
 }
+LANGUAGES = {".toml": "toml", ".sh": "bash", ".bash": "bash", ".yaml": "yaml", ".service": "systemd",
+             ".timer": "systemd", ".py": "python", "justfile": "make"}
 
-# Rail grouping: the reading order a newcomer needs, not the file list.
-# Slugs absent from every group (builds) stay reachable but unlisted.
-NAV_GROUPS: list[tuple[str, list[str]]] = [
-    ("Start", ["install", "workspaces"]),
-    ("Declare", ["packages", "environments", "adopting", "services", "tasks",
-                 "schedules", "fetchers"]),
-    ("Operate", ["review", "sharing", "settings", "settings/reference", "runs", "skills"]),
-    ("Trust", ["guarantees", "safety", "architecture"]),
-    ("About", ["compare", "changelog"]),
-]
+# --- code blocks -----------------------------------------------------------
 
-# Diagrams rendered from the core repository's docs/diagrams/*.d2 (d2 via
-# `docker compose run --build --rm diagram`), copied here as static SVG.
-DIAGRAMS = ROOT / "website" / "assets" / "diagrams"
-DIAGRAM_RE = re.compile(r"^\{diagram:([a-z0-9-]+)\|([^|}]+)(?:\|([^|}]+))?(?:\|(tall))?\}$", re.M)
+DIRECTIVE = re.compile(r"^\{\{(toml|file) ([\w./-]+)(?:: ([^}]+))?\}\}$", re.M)
+FENCE = re.compile(r'<pre><code class="language-(\w+)">(.*?)</code></pre>', re.S)
+SELECTOR = re.compile(r'(<span class="s2">[^<]*?)(\{[a-z.]+\})')
 
 
-# Inline CSS-animated figures (website/anim/*.html): inline SVG that
-# inherits the palette, animated only under prefers-reduced-motion:
-# no-preference, with the same story in its aria-label and caption.
-ANIM = ROOT / "website" / "anim"
-ANIM_RE = re.compile(r"^\{anim:([a-z-]+)\}$", re.M)
+def code_block(text: str, language: str, title: str = "") -> str:
+    body = highlight(text.strip("\n"), get_lexer_by_name(language), HtmlFormatter(nowrap=True)).rstrip("\n")
+    while language == "toml" and SELECTOR.search(body):  # locked selectors such as {version}
+        body = SELECTOR.sub(r'\1</span><span class="sel">\2</span><span class="s2">', body)
+    caption = f"<figcaption>{html.escape(title)}</figcaption>" if title else ""
+    label = html.escape(title or {"bash": "Commands", "sh": "Commands"}.get(language, "Example"))
+    return (f'<figure class="code">{caption}<pre tabindex="0" role="region" aria-label="{label}">'
+            f'<code class="language-{language}">{body}</code></pre></figure>')
 
 
-def anim_figure(m: re.Match) -> str:
-    path = ANIM / f"{m.group(1)}.html"
-    assert path.is_file(), f"missing animation {path.name}"
-    return path.read_text().strip()
+def toml_tables(text: str) -> list[tuple[str, str]]:
+    """Split a TOML file into (table name, text); comments directly above a table stay with it."""
+    blocks: list[tuple[str, list[str]]] = [("top", [])]
+    pending: list[str] = []
+    for line in text.split("\n"):
+        header = re.match(r"\[\[?([^\]]+)\]\]?$", line)
+        if header:
+            blocks.append((header.group(1), [*pending, line]))
+            pending = []
+        elif line.startswith("#") or not line.strip():
+            pending.append(line)
+        else:
+            blocks[-1][1].extend([*pending, line])
+            pending = []
+    return [(name, "\n".join(lines).strip("\n")) for name, lines in blocks]
 
 
-def diagram_figure(m: re.Match, root: str) -> str:
-    name, alt, caption = m.group(1), m.group(2).strip(), (m.group(3) or "").strip()
-    assert (DIAGRAMS / f"{name}.svg").is_file(), f"missing diagram {name}.svg"
-    cap = f"<figcaption>{html.escape(caption)}</figcaption>" if caption else ""
-    classes = "diagram tall" if m.group(4) else "diagram"
-    return (f'<figure class="{classes}"><a href="{root}assets/diagrams/{name}.svg">'
-            f'<img src="{root}assets/diagrams/{name}.svg" alt="{html.escape(alt)}" loading="lazy">'
-            f"</a>{cap}</figure>")
+def example(match: re.Match) -> str:
+    kind, name, selection = match.groups()
+    path = EXAMPLES / name
+    if kind == "file":
+        title = "" if path.suffix == ".sh" else path.name  # .sh files are command listings
+        return code_block(path.read_text(), LANGUAGES[path.suffix or path.name], title)
+    if selection is None:
+        return code_block(path.read_text(), "toml", "gripsack.toml")
+    tables = toml_tables(path.read_text())
+    chosen = []
+    for wanted in (item.strip() for item in selection.split(",")):
+        table, _, nth = wanted.partition("#")
+        found = [body for label, body in tables if label == table]
+        assert found, f"{name}: no table [{table}]"
+        chosen.append(found[int(nth) - 1] if nth else "\n\n".join(found))
+    return code_block("\n\n".join(chosen), "toml", "gripsack.toml")
 
 
-# Palette hexes -> site CSS vars, so inlined SVGs re-theme with the
-# palette picker (an <img> can't inherit page CSS).
-LOGO_VARS = {
-    "#11111b": "var(--bg)",
-    "#1e1e2e": "var(--card)",
-    "#181825": "var(--deep)",
-    "#313244": "var(--border)",
-    "#45475a": "color-mix(in srgb, var(--border) 55%, var(--border-strong))",
-    "#585b70": "var(--border-strong)",
-    "#6c7086": "var(--faint)",
-    "#a6adc8": "var(--dim)",
-    "#cdd6f4": "var(--text)",
-    "#89b4fa": "var(--blue)",
-    "#a6e3a1": "var(--green)",
-    "#f9e2af": "var(--yellow)",
-    "#fab387": "var(--peach)",
-    "#f38ba8": "var(--red)",
-    "#cba6f7": "var(--mauve)",
-    "#94e2d5": "var(--teal)",
-}
+def render_markdown(text: str) -> str:
+    assert "```toml" not in text, "TOML belongs in website/examples/; use a {{toml ...}} directive"
+    blocks: list[str] = []
+
+    def stash(match: re.Match) -> str:
+        blocks.append(example(match))
+        return f"\n\nCODEBLOCK{len(blocks) - 1}END\n\n"
+
+    body = markdown.markdown(DIRECTIVE.sub(stash, text),
+                             extensions=["fenced_code", "tables", "toc", "sane_lists"])
+    assert "<pre><code>" not in body, "a fenced code block has no language label"
+    body = FENCE.sub(lambda m: code_block(html.unescape(m.group(2)), m.group(1)), body)
+    body = re.sub(r"<p>CODEBLOCK(\d+)END</p>", lambda m: blocks[int(m.group(1))], body)
+    return body.replace("<table>", '<div class="table"><table>').replace("</table>", "</table></div>")
 
 
-def themed_svg(path: Path) -> str:
-    svg = path.read_text()
-    for hex_color, var in LOGO_VARS.items():
-        svg = svg.replace(hex_color, var)
-    return svg.strip()
+# --- pages -----------------------------------------------------------------
 
-
-def themed_logo() -> str:
-    svg = themed_svg(ROOT / "doc" / "logo.svg")
-    # Keep the original bag artwork, without its standalone README tile.
-    # Inline colors inherit the site palette; external images remain unchanged.
-    tile = '<rect width="480" height="310" rx="18" fill="var(--bg)"/>'
-    if tile in svg:
-        svg = svg.replace(tile, "", 1)
+def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], released: str, css: str) -> str:
+    path = "" if slug == "index" else f"{slug}.html"
+    development = not released.startswith(DOCUMENTS + ".")
+    nav = "".join(
+        f'<a href="/{page}.html"{" aria-current=page" if page == slug else ""}>{label}</a>'
+        for page, (_, label) in PAGES.items() if label)
+    notice = (f'<p class="notice"><strong>Gripsack {DOCUMENTS} is in development.</strong> These pages '
+              f"describe it. The current release is {released}, which does not read "
+              f'<code>gripsack.toml</code> yet. <a href="{REPO}/issues/455">Follow the work</a></p>'
+              if development else "")
+    if slug == "index":
+        main = f'<main id="main" class="home">\n{body}\n</main>'
     else:
-        print("warning: logo tile rect not found — tile removal skipped")
-    return svg
-
-
-PALETTE_DOTS = [
-    ("paper", "#18765b"),
-    ("paper-dark", "#9bc7ac"),
-    ("catppuccin-mocha", "#89b4fa"),
-    ("tokyo-night", "#7aa2f7"),
-    ("gruvbox-dark", "#83a598"),
-    ("nord", "#88c0d0"),
-    ("dracula", "#bd93f9"),
-    ("one-dark", "#61afef"),
-    ("solarized-dark", "#268bd2"),
-    ("catppuccin-latte", "#1e66f5"),
-    ("github-light", "#0969da"),
-    ("one-light", "#4078f2"),
-    ("solarized-light", "#268bd2"),
-]
-
-def palette_picker() -> str:
-    options = "".join(
-        f'<option value="{name}">{"Paper" if name == "paper" else name.replace("-", " ").title()}</option>'
-        for name, _ in PALETTE_DOTS
-    )
-    return (
-        '<label class="palette-picker" hidden><span>Palette</span>'
-        f'<select data-palette-select aria-label="Site palette">{options}</select></label>'
-    )
-
-
-
-def rail(active: str, toc: list[tuple[str, str]], root: str = "../") -> str:
-    def link(href: str, label: str, child: bool = False) -> str:
-        classes = " ".join(name for name, enabled in (
-            ("active", href == active), ("child", child),
-        ) if enabled)
-        current = ' aria-current="page"' if href == active else ""
-        return (f'    <a class="{classes}"{current} href="{root}{href}">'
-                f'{"↳ " if child else ""}{html.escape(label)}</a>\n')
-
-    groups = [f'    <span class="rail-group">Home</span>\n{link("index.html", "overview")}']
-    for group, slugs in NAV_GROUPS:
-        entries = "".join(
-            link(f"docs/{slug}.html", PAGES[slug][1], child=slug.count("/") > 0)
-            for slug in slugs
-        )
-        groups.append(f'    <span class="rail-group">{group}</span>\n{entries}')
-    links = "".join(groups)
-    toc_html = "".join(f'    <a href="#{anchor}">{label}</a>\n' for label, anchor in toc)
-    toc_block = (
-        f'  <span class="rail-head">on this page</span>\n  <div class="rail-toc">\n{toc_html}  </div>\n'
-        if toc_html
-        else ""
-    )
-    picker = palette_picker()
-    return f"""<aside class="rail">
-  <a class="brand" href="{root}index.html">
-    <img src="{root}assets/icon.svg" alt="gripsack icon"><span class="wordmark">gripsack</span>
-  </a>
-  <details class="docs-menu" open>
-  <summary>Documentation <span aria-hidden="true">↕</span></summary>
-  <nav aria-label="Documentation">
-{links}    <a class="gh" href="{REPO}">github ↗</a>
-  </nav>
-  </details>
-{toc_block}
-  {picker}
-</aside>"""
-
-
-def page(title: str, body: str, active: str, toc: list[tuple[str, str]], root: str = "../") -> str:
+        links = "".join(f'<li><a href="#{anchor}">{label}</a></li>' for anchor, label in toc)
+        aside = f'<nav class="toc" aria-label="On this page"><p>On this page</p><ul>{links}</ul></nav>'
+        main = f'<div class="doc">\n{aside if toc else ""}\n<main id="main" class="prose">\n{body}\n</main>\n</div>'
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<meta name="description" content="Declare native packages, environments, dotfiles and tasks in one workspace. Manage explicit Docker Engine services and review changes before applying.">
-{og_meta(title, active)}
-<link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{root}assets/site.css?v={asset_version()}">
-<script src="{root}assets/syntax.js?v={asset_version()}" data-manual defer></script>
-<script src="{root}assets/site.js?v={asset_version()}" defer></script>
+<meta name="description" content="{DESCRIPTION}">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="{title}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{SITE}/{path}">
+<meta property="og:site_name" content="Gripsack">
+<meta property="og:description" content="{DESCRIPTION}">
+<meta property="og:image" content="{SITE}/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Gripsack: {TAGLINE}.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{SITE}/{path}">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css?v={css}">
 </head>
-<body class="docs">
-<a class="skip-link" href="#main">Skip to content</a>
-<div class="shell">
-{rail(active, toc, root)}
-<main class="content" id="main" tabindex="-1">
-<p class="doc-eyebrow">Gripsack / documentation</p>
-<article class="md">
-{body}
-</article>
-<footer>
-  <span>© 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></span>
-  <span>MIT license</span>
-  <a href="https://github.com/gripsack-dev">gripsack-dev</a>
-  <a href="{REPO}">source</a>
-  <a href="{root}index.html">home</a>
-  <span class="fversion">v{site_version()}</span>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/assets/icon.svg" alt="" width="28" height="28"><span>gripsack</span></a>
+  <nav aria-label="Site">{nav}<a href="{WIKI}">Wiki</a><a href="{REPO}">GitHub</a></nav>
+</header>
+{notice}
+{main}
+<footer class="foot">
+  <nav aria-label="On the wiki">
+    <span>On the wiki</span>
+    <a href="{WIKI}/Changelog">Changelog</a>
+    <a href="{WIKI}/FAQ">FAQ</a>
+    <a href="{WIKI}/Migrating-to-0.7">Coming from 0.6x</a>
+    <a href="{WIKI}/Operations">Operations</a>
+    <a href="{WIKI}/Guarantees">Guarantees</a>
+    <a href="{WIKI}/Design-history">Design history</a>
+  </nav>
+  <p>Gripsack {DOCUMENTS}{" (in development)" if development else ""} · MIT · <a href="{REPO}">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
 </footer>
-</main>
-</div>
 </body>
 </html>
 """
 
 
-def extract_toc(md_body: str) -> list[tuple[str, str]]:
-    toc = []
-    for m in re.finditer(r'<h2 id="([^"]+)">(.*?)</h2>', md_body):
-        label = re.sub(r"<[^>]+>", "", m.group(2))
-        toc.append((label, m.group(1)))
-    return toc
-
-
-def rewrite(body: str, slugs: set[str], root: str = "../") -> str:
-    """Resolve canonical doc links from any page depth."""
-    for slug in slugs:
-        # `slug.md` and `slug.md#anchor` both land on the built page;
-        # anchors previously survived un-rewritten and 404'd.
-        body = re.sub(
-            rf'href="{re.escape(slug)}\.md(#[^"]*)?"',
-            lambda m: f'href="{root}docs/{slug}.html{m.group(1) or ""}"',
-            body,
-        )
-    return body
-
-
-
-
-# A complete workspace on a page is a core `examples/workspaces/*` directory,
-# which the core's e2e gate evaluates and applies on a stock glibc host
-# (plan/0059 step 1). The comment line binds the fenced block after it to that
-# file at the documented commit; any drift fails the build.
-EXAMPLE_RE = re.compile(
-    r"^<!-- example: (examples/workspaces/[a-z0-9-]+/gripsack\.ts) -->\n"
-    r"```(?:ts|typescript)\n(.*?)^```$", re.M | re.S)
-FENCE_RE = re.compile(r"^```(?:ts|typescript)\n(.*?)^```$", re.M | re.S)
-
-
-def check_examples(src: str, text: str) -> None:
-    bound = EXAMPLE_RE.findall(text)
-    for path, body in bound:
-        assert body == CORE_BLOB(path).decode("utf-8"), \
-            f"{src}: example block drifted from {path} at {RELEASE['source']['commit']}"
-    complete = [body for body in FENCE_RE.findall(text)
-                if "export default" in body and "@gripsack/core" in body]
-    assert len(complete) == len(bound), \
-        f"{src}: a complete workspace block has no `<!-- example: ... -->` binding"
-
-
-def build_docs() -> None:
-    slugs = set(PAGES)
-    for slug, (src, _) in PAGES.items():
-        root = "../" * (1 + slug.count("/"))
-        text = (ROOT / src).read_text()
-        check_examples(src, text)
-        text = text.replace("{release_source}", RELEASE["source"]["commit"])
-        text = text.replace("{core_version}", site_version())
-        text = DIAGRAM_RE.sub(lambda m: diagram_figure(m, root), text)
-        text = ANIM_RE.sub(anim_figure, text)
-        body = markdown.markdown(
-            text, extensions=["fenced_code", "tables", "toc", "sane_lists"]
-        )
-        body = rewrite(body, slugs, root)
-        title = re.match(r"# (.+)", text).group(1).strip()
-        toc = extract_toc(body)
-        dst = OUT / "docs" / f"{slug}.html"
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_text(page(f"gripsack — {title.lower()}", body, f"docs/{slug}.html", toc, root))
-        print(f"built docs/{slug}.html from {src} ({len(toc)} toc entries)")
-
-
-def assemble() -> None:
+def build(released: str, installer: bytes) -> None:
+    for path in sorted(EXAMPLES.rglob("*.toml")):  # every example must at least parse
+        assert tomllib.loads(path.read_text()).get("schema_version", 1) == 1, f"{path}: schema_version"
     if OUT.exists():
         shutil.rmtree(OUT)
-    (OUT / "docs").mkdir(parents=True)
-
-    index = (ROOT / "website" / "index.html").read_text()
-    assert "<!--LOGO-->" in index, "index.html lost its <!--LOGO--> placeholder"
-    index = index.replace("<!--LOGO-->", themed_logo())
-    index = index.replace("<!--VERSION-->", site_version())
-    index = index.replace("{version}", site_version())
-    index = index.replace("{release_source}", RELEASE["source"]["commit"])
-    index = index.replace("<!--PALETTES-->", palette_picker())
-    index = DIAGRAM_RE.sub(lambda m: diagram_figure(m, "./"), index)
-    index = ANIM_RE.sub(anim_figure, index)
-    index = index.replace("./assets/site.css", f"./assets/site.css?v={asset_version()}")
-    index = index.replace("./assets/site.js", f"./assets/site.js?v={asset_version()}")
-    index = index.replace("./assets/syntax.js", f"./assets/syntax.js?v={asset_version()}")
-    (OUT / "index.html").write_text(index)
-    # Custom domain — GitHub Pages reads this from the deployed artifact.
-    (OUT / "CNAME").write_text("gripsack.dev\n")
-    # Preserve the installer endpoint without bypassing its own checks.
-    (OUT / "install.sh").write_bytes(RELEASE_FILES["install.sh"])
-    (OUT / "assets").mkdir(exist_ok=True)
-    for name in ("icon.svg", "favicon.svg", "og.png", "site.css", "syntax.js", "site.js", "SYNTAX-LICENSE"):
-        shutil.copy(ROOT / "website" / "assets" / name, OUT / "assets" / name)
-    shutil.copy(ROOT / "doc" / "logo.svg", OUT / "assets" / "logo.svg")
-    shutil.copytree(DIAGRAMS, OUT / "assets" / "diagrams")
-    # Independently supported griplint distribution endpoints stay outside
-    # product navigation; /packages also serves clients that block /simple.
-    if (ROOT / "simple").exists():
-        shutil.copytree(ROOT / "simple", OUT / "simple", dirs_exist_ok=True)
-        shutil.copytree(ROOT / "simple", OUT / "packages", dirs_exist_ok=True)
-    print("copied landing page + assets")
+    shutil.copytree(SRC / "assets", OUT / "assets", ignore=shutil.ignore_patterns("og.svg"))
+    css = hashlib.sha1((SRC / "assets" / "site.css").read_bytes()).hexdigest()[:8]
+    development = not released.startswith(DOCUMENTS + ".")
+    keep, drop = ("development", "released") if development else ("released", "development")
+    values = {"version": f"{DOCUMENTS} (in development)" if development else released,
+              "released": released, "repo": REPO, "wiki": WIKI}
+    for slug, (source, _) in PAGES.items():
+        text = (SRC / source).read_text()
+        text = re.sub(rf"\{{\{{#{drop}\}}\}}.*?\{{\{{/{drop}\}}\}}\n?", "", text, flags=re.S)
+        text = re.sub(rf"\{{\{{[#/]{keep}\}}\}}\n?", "", text)
+        for key, value in values.items():
+            text = text.replace("{{" + key + "}}", value)
+        if source.endswith(".md"):
+            body = render_markdown(text)
+            heading = re.search(r"<h1[^>]*>(.*?)</h1>", body).group(1)
+            title = re.sub(r"<[^>]+>", "", heading) + " · Gripsack"
+        else:
+            body, title = DIRECTIVE.sub(example, text), f"Gripsack: {TAGLINE}"
+        unresolved = re.search(r"\{\{[#/]?[a-z]+[^}]*\}\}", body)
+        assert not unresolved, f"{source}: unresolved {unresolved.group()}"
+        toc = [(anchor, re.sub(r"<[^>]+>", "", inner))
+               for anchor, inner in re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body)]
+        (OUT / f"{slug}.html").write_text(layout(slug, title, body, toc, released, css))
+        print(f"built {slug}.html")
+    (OUT / "CNAME").write_text("gripsack.dev\n")  # GitHub Pages reads the custom domain from here
+    (OUT / "install.sh").write_bytes(installer)
 
 
-def local_core_inputs(core: Path, reference: str) -> tuple[dict, dict[str, bytes], Callable[[str], bytes]]:
-    commit = subprocess.check_output(
-        ["git", "-C", str(core), "rev-parse", "--verify", "--end-of-options",
-         reference + "^{commit}"], text=True,
-    ).strip()
+def core_inputs(core: Path, reference: str) -> tuple[str, bytes]:
+    def git(*arguments: str) -> bytes:
+        return subprocess.check_output(["git", "-C", str(core), *arguments])
 
-    def blob(name: str) -> bytes:
-        return subprocess.check_output(["git", "-C", str(core), "show", f"{commit}:{name}"])
-
-    manifest = tomllib.loads(blob("Cargo.toml").decode("utf-8"))
-    files = {"install.sh": blob("install.sh")}
-    return {"version": manifest["workspace"]["package"]["version"],
-            "source": {"commit": commit}}, files, blob
+    commit = git("rev-parse", "--verify", "--end-of-options", reference + "^{commit}").decode().strip()
+    manifest = tomllib.loads(git("show", f"{commit}:Cargo.toml").decode())
+    return manifest["workspace"]["package"]["version"], git("show", f"{commit}:install.sh")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--core", type=Path, required=True, help="local core Git repository")
-    parser.add_argument("--core-ref", default="HEAD", help="core commit or tag to document")
-    args = parser.parse_args()
-    # Resolve every input before replacing generated output.
-    RELEASE, RELEASE_FILES, CORE_BLOB = local_core_inputs(args.core.resolve(), args.core_ref)
-    print(f"documenting core {RELEASE['version']} at {RELEASE['source']['commit']}")
-    assemble()
-    build_docs()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--core", type=Path, required=True, help="local clone of gripsack-dev/gripsack")
+    parser.add_argument("--core-ref", default="HEAD", help="released core commit or tag")
+    arguments = parser.parse_args()
+    version, script = core_inputs(arguments.core.resolve(), arguments.core_ref)  # before touching public/
+    build(version, script)
+    print(f"site for Gripsack {DOCUMENTS}; installer and release from core {version}")
