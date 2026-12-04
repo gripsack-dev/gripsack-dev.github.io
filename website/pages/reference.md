@@ -12,10 +12,11 @@ All tables are optional, and an empty file is valid. The file is data: there are
 |---|---|
 | [`[tools]`](#tools) | The tools of the default environment, one per line |
 | [`[env]`](#variables) | Variables of the default environment |
-| [`[environments.NAME]`](#environments) | Tools and variables added on top of the default, for `-e NAME` |
+| [`[environments.NAME]`](#environments) | What a named environment adds to the default, and the environments it `extends`. For `-e NAME` and `grip apply NAME` |
 | [`[files]`](#files) | Home only. Destinations that are not plain links from `home/` |
 | [`[hooks]`](#hooks) | Home only. Scripts run after an apply |
 | [`[home]`](#home-settings) | Home only. `keep_generations` and `exclude` |
+| [`[mirrors]`](#mirrors) | Home only. URL prefixes to download from somewhere else |
 | [`[defaults]`](#choosing-a-release-file) | `libc`, the preferred kind of release file for the whole file |
 
 There is no version key. A file written for a future, incompatible format will say `schema = 2`, and 0.7 refuses it with "this file needs a newer grip".
@@ -29,7 +30,7 @@ The same format is used in two places.
 | Found | The nearest `gripsack.toml` at or above the current directory | `~/.config/gripsack/gripsack.toml`, usually a link to your dotfiles repository |
 | Used by | `shell`, `run`, `sync`, `lock`, `update`, `check` | The same commands when no project is found, or with `--home`. Always by `plan`, `apply`, `rollback`, `generations`, `status` |
 | Tools reach `PATH` through | The shell or command that `grip` starts | Links in `~/.local/bin` |
-| Files and hooks | `home/`, `[files]`, `[hooks]` and `[home]` are not deployed. `grip check` says so in a note | Deployed by `grip apply` |
+| Files, hooks and mirrors | `home/`, `home.NAME/`, `[files]`, `[hooks]`, `[home]` and `[mirrors]` are not used. `grip check` says so in a note | Deployed by `grip apply`. The mirrors then serve every fetch on the machine |
 
 Inside `grip shell`, `PATH` is the project's commands and then whatever it was before, which already contains `~/.local/bin`. A project tool shadows a home tool of the same name, and every other home tool stays available. Both use one store, so identical pins are kept once. There is exactly one home, and a project never writes to your home directory.
 
@@ -107,7 +108,7 @@ In a project the variables are set for the shell or command `grip` starts. At ho
 
 ## Environments
 
-An environment is what `shell`, `run` and `apply` act on. The default environment is the top-level `[tools]` and `[env]`. A named environment is the default plus its own additions:
+An environment is what `shell`, `run` and `apply` act on. The default environment is the top-level tables. A named environment is the default plus its own additions:
 
 {{toml reference/gripsack.toml: environments.cpp.tools, environments.cpp.env}}
 
@@ -116,13 +117,77 @@ grip shell -e cpp
 grip run -e cpp -- cmake -B build
 ```
 
-| Table | Holds |
+| Table or key | Holds |
 |---|---|
 | `[environments.NAME.tools]` | Further tools, in the same forms as `[tools]`. Tool names are unique in the whole file |
 | `[environments.NAME.env]` | Further variables |
 | `[environments.NAME.files]`, `[environments.NAME.hooks]` | Home only. Further files and hooks, deployed by `grip apply NAME` |
+| `[environments.NAME.mirrors]` | Home only. [Mirrors](#mirrors): URL prefixes to download from somewhere else |
+| `extends = ["A", "B"]` in `[environments.NAME]` | NAME also has everything the environments A and B have. See [Layers](#layers) |
+| A directory `home.NAME/` beside `home/` | Home only. [Files laid over `home/`](#files) when NAME is applied |
 
-At home, `grip apply` deploys the default environment, so the tools of a named environment are never linked into `~/.local/bin`. `grip apply NAME` deploys a named environment instead, which is how [machines that differ](/outside.html#machines-that-differ) are handled. The choice is remembered.
+The name `default` is reserved. It means the top-level tables, as in `grip apply default` and `-e default`, and `[environments.default]` is an error.
+
+`grip shell` and `grip run` tell the process they start where it is:
+
+| Variable | Value |
+|---|---|
+| `GRIPSACK_SHELL` | The environment's name: `default`, or `cpp` after `-e cpp`. In a project the project directory's name comes first: `api`, or `api:cpp` |
+| `GRIPSACK_ROOT` | The root of the workspace |
+
+A `grip shell` inside another replaces both. Gripsack does not change your prompt. Show the variable with the prompt's own means, such as Starship's `env_var` module:
+
+{{file dotfiles/home/.config/starship.toml}}
+
+In plain bash, one line in `~/.bashrc` does the same:
+
+```bash
+PS1='${GRIPSACK_SHELL:+($GRIPSACK_SHELL) }'"$PS1"
+```
+
+## Layers
+
+At home, a machine is the environment you apply there, and `extends` builds it from layers. This is how [several machines](/start.html#several-machines) share one repository:
+
+{{toml reference/gripsack.toml: environments.work.env, environments.work.mirrors, environments.wsl.files, environments.laptop}}
+
+The layers of an environment are the default, then the environments in its `extends` in the order written, then the environment itself. Everything a layer contributes has a key, and the latest layer that has the key supplies it:
+
+| A layer contributes | Key | When two layers have the key |
+|---|---|---|
+| Tools | Tool name | Cannot happen. Names are unique in the file, so tools only add |
+| Variables, hooks, mirrors | Variable name, hook name, URL prefix | The later layer wins |
+| Files under `home/` and `home.NAME/` | Path under `~` | The later layer's content wins. The mode stays what `[files]` says |
+| `[files]` entries | Destination | The later layer's entry wins, as a whole |
+
+A layer adds or replaces. It never removes: what one machine must not have goes in a layer that the other machines extend. Layers are one level deep, so an environment named in `extends` cannot have an `extends` of its own. `extends` also counts for `-e NAME`.
+
+Which environment a home has is said once, by name, and remembered in the generation:
+
+| Command | Environment |
+|---|---|
+| `grip apply NAME`, `grip plan NAME` | NAME |
+| `grip apply`, `grip plan` | The one applied last. The default, if nothing was applied yet |
+| `grip apply default`, `grip plan default` | The default |
+| `grip run`, `grip shell`, `grip sync` | The default unless `-e NAME` is given, never the applied one. Its commands are already on your `PATH` |
+
+Only an apply changes the choice; `grip plan vm` on the laptop just shows what the VM would get. `grip rollback` to a generation of another environment returns to that environment. Nothing selects an environment but its name: Gripsack does not read the host name, the user or a variable. Switching is one generation, in which the destinations only the old environment had are removed.
+
+### Mirrors
+
+Home only. A mirror is another place to get the same bytes. `[environments.NAME.mirrors]` holds the rules of a layer, and a top-level `[mirrors]` those of every machine. A rule maps one `https` URL prefix that ends in `/` to another, as in the file above.
+
+| | Rule |
+|---|---|
+| What is rewritten | Every URL requested to lock or to fetch a tool: release lists and files, redirect targets, Conda channels and packages, `git:` and `url:` sources. Not `grip self-update` |
+| Which rule | The one with the longest prefix that starts the URL, applied once. No match: the URL as it is |
+| Which rules | Those of the environment applied to the home, for every fetch on the machine, projects included. A project's file holds none |
+| What is checked | What the lock names. The digests are compared exactly as without a mirror, and there is no fallback to upstream |
+| What is recorded | Nothing. The lock keeps the upstream URL, so it is the same behind a mirror and without one |
+
+A mirror changes where a download comes from, and never what you get. Lock where upstream is reachable, then use `--locked` behind the mirror; locking there works only if the mirror also serves the release lists and the channel index.
+
+Mirrors cover what Gripsack downloads. A tool with a registry of its own (uv, pip, npm, cargo) reads its own configuration, which is a dotfile like any other: `home.work/.config/uv/uv.toml`. [Multiple machines]({{wiki}}/Multiple-machines#mirrors-and-corporate-networks) on the wiki shows a corporate setup.
 
 ## Files
 
@@ -142,7 +207,11 @@ The key is the destination, `~/…` or an absolute path, so TOML itself rejects 
 
 The mode is never guessed, because it decides whether your edits survive. The executable bit comes from the source file; other permission bits are not managed.
 
-Gripsack writes a destination only when it is absent, still holds what Gripsack put there, or already holds the same bytes. An edited copy is left alone and reported. Any other file is refused unless `--take-over` names it. A file that is taken over is kept, and comes back when you roll back or stop managing the path. [How apply works](#how-apply-works) gives the exact rule.
+A directory `home.NAME/` beside `home/` holds the files of environment NAME, by the same rule. It is deployed only when NAME is a [layer](#layers) of the applied environment, laid over `home/`: a file at the same path replaces the content, and the destination keeps the mode `[files]` gives it. So `"~/.bashrc" = "block"` is written once, and `home.work/.bashrc` changes only what the block holds at work. A `home.NAME/` without an environment NAME in the file is not deployed, and `grip check` warns about it.
+
+A file holds at most one Gripsack block, and its marker is always `gripsack`, whichever environment is applied. Switching environments rewrites the block in place. When several layers add to one shell profile, let the block source a directory of snippets, such as `~/.config/shell/rc.d/*.sh`, and give each layer a file in it.
+
+Gripsack writes a destination only when it is absent, still holds what Gripsack put there, or already holds the same bytes. An edited copy is left alone and reported. Any other file is refused unless `--take-over` names it. A bare `--take-over`, written after the environment's name, consents for every refused destination of the plan. A file that is taken over is kept, and comes back when you roll back or stop managing the path. [How apply works](#how-apply-works) gives the exact rule.
 
 ## Hooks
 
@@ -168,7 +237,7 @@ A hook runs after the new generation is current, when the hook is new or its scr
 | Key | Meaning | Default |
 |---|---|---|
 | `keep_generations` | How many generations are kept. `grip apply` prunes beyond it | `5` |
-| `exclude` | Globs under `home/` that are not deployed | None |
+| `exclude` | Globs under `home/` and every `home.NAME/` that are not deployed | None |
 
 Download, archive and concurrency limits are not in the file, because a cloned project must not be able to raise them. They are `GRIPSACK_*` environment variables.
 
@@ -182,6 +251,7 @@ Download, archive and concurrency limits are not in the file, because a cloned p
 - **Everything needed is in the file.** With the lock and its URLs, any machine reproduces the same trees and verifies them by digest. No service is asked what the latest version is.
 - **`spec`** is a digest of the tool's line in `gripsack.toml`. A tool that is new, or whose line changed, is resolved again. No other pin moves.
 - **`inferred`** lists the facts Gripsack worked out, as opposed to the ones you wrote.
+- **One lock for every machine.** It holds every tool of the file, in every environment, and names no environment and no machine. Moving a tool between [layers](#layers) changes no byte of it, and each machine fetches only the tools of the environment it uses. [Mirrors](#mirrors) never enter it.
 - **Facts about a platform sit in a platform table.** Only `linux-x86_64` exists today. Another platform would add a sibling table and not change the format.
 
 | Command | Effect on the lock |
@@ -200,13 +270,13 @@ Names and meanings are fixed from 0.7.0. Later releases only add to this table.
 | Command | What it does | In |
 |---|---|---|
 | `grip init [DIR] [--home]` | Write a starter file. With `--home`, make this directory the home workspace | 0.7.0 |
-| `grip check` | Validate the file and the lock, offline | 0.7.0 |
+| `grip check` | Validate the file and the lock, offline, for every environment | 0.7.0 |
 | `grip lock [--check]` | Complete the lock | 0.7.0 |
 | `grip update [NAME…] [--check]` | Move pins to newer versions | 0.7.0 |
 | `grip sync [-e ENV]` | Fetch and unpack what the environment needs | 0.7.0 |
 | `grip run [-e ENV] [--] COMMAND…` | Run one command in the environment | 0.7.0 |
 | `grip shell [-e ENV]` | Open `$SHELL` in the environment | 0.7.0 |
-| `grip plan [ENV]` | List the change an apply would make in your home directory | 0.7.0 |
+| `grip plan [ENV]` | List the change an apply would make in your home directory. ENV is a name or `default` | 0.7.0 |
 | `grip apply [ENV] [--take-over [PATH…]]` | Make that change, as a new generation | 0.7.0 |
 | `grip rollback [N]` | Return to the previous generation, or to generation N | 0.7.0 |
 | `grip generations` | List the generations kept | 0.7.0 |
@@ -265,7 +335,7 @@ Everything Gripsack keeps is under `~/.local/share/gripsack`. `GRIPSACK_HOME` mo
 | Path | Holds |
 |---|---|
 | `store/` | Immutable objects by SHA-256: tool trees, file contents, displaced files |
-| `generations/N/manifest` | Every destination of generation N with its mode and digest, and its tools and hooks |
+| `generations/N/manifest` | Every destination of generation N with its mode and digest, its tools and hooks, and the name of its environment |
 | `generations/N/home/`, `bin/`, `session/` | Links into the store, derived from the manifest |
 | `current` | A link to one generation. Links in your home directory point through it |
 | `pending` | The generation being left while an apply is unfinished |
@@ -274,4 +344,4 @@ Everything Gripsack keeps is under `~/.local/share/gripsack`. `GRIPSACK_HOME` mo
 
 Deleting the state directory loses the rollback history and the displaced files, and nothing else. Tools come back from the lock, files from the workspace. Do not delete parts of it by hand: `grip gc` reclaims space.
 
-Set `GITHUB_TOKEN` or `GH_TOKEN` if you track more than a few GitHub releases, because anonymous API requests are limited to 60 per hour. `HTTPS_PROXY`, `NO_PROXY` and `SSL_CERT_FILE` are honored. The [operations notes]({{wiki}}/Operations) cover logs, limits and recovery.
+Set `GITHUB_TOKEN` or `GH_TOKEN` if you track more than a few GitHub releases, because anonymous API requests are limited to 60 per hour. `HTTPS_PROXY`, `NO_PROXY` and `SSL_CERT_FILE` are honored, and a company mirror is a [`mirrors`](#mirrors) table. The [operations notes]({{wiki}}/Operations) cover logs, limits and recovery.

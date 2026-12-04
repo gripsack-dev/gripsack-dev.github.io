@@ -29,15 +29,18 @@ own line, so syntax is corrected in one place:
         table and #n the nth entry of an array of tables
   {{file outside/hooks/enable-timers.sh}}             any other example file
 examples/ holds one directory per workspace (dotfiles/ is the home of the
-walkthrough, project/ its repository). A block is captioned with the file's
-path inside its workspace; a TOML file not called gripsack.toml is a fragment
-of one and is captioned gripsack.toml. A .sh file directly in examples/ is a
-command listing and has no caption.
+walkthrough, machines/ the same home on several machines, project/ its
+repository). A block is captioned with the file's path inside its workspace;
+a TOML file not called gripsack.toml is a fragment of one and is captioned
+gripsack.toml. A .sh file directly in examples/ is a command listing and has
+no caption. A file under home/ or home.NAME/ is a dotfile, shown with
+{{file ...}}; if it is TOML it belongs to another program and may have any tables.
 Other substitutions: {{version}}, {{released}}, {{repo}}, {{wiki}}, {{tracking}}
 (the 0.7 tracking issue), {{rfc}} (the 0.7 RFC), and the blocks {{#development}}...{{/development}} and {{#released}}...{{/released}}.
 Fenced code in Markdown must name its language; Pygments highlights it at
 build time. Terminal sessions are ```console blocks. Long-tail material
-(changelog, FAQ, operations, guarantees, design history) is on the GitHub wiki.
+(changelog, FAQ, the guides to several machines and to validating configuration,
+operations, guarantees, design history) is on the GitHub wiki.
 """
 
 from __future__ import annotations
@@ -80,10 +83,10 @@ PAGES = {
 LANGUAGES = {".toml": "toml", ".lock": "toml", ".sh": "bash", ".bash": "bash", ".bashrc": "bash",
              ".yaml": "yaml", ".service": "systemd", ".timer": "systemd", ".py": "python", "justfile": "make"}
 # The top-level names of gripsack.toml and gripsack.lock in 0.7; anything else in an example is a mistake.
-TABLES = {".toml": {"tools", "env", "environments", "files", "hooks", "home", "defaults"},
+TABLES = {".toml": {"tools", "env", "environments", "files", "hooks", "home", "mirrors", "defaults"},
           ".lock": {"version", "tool"}}
 # Where the walkthrough keeps each example workspace; shown in front of its files' captions.
-WORKSPACES = {"dotfiles": "~/dotfiles/", "project": "~/src/api/"}
+WORKSPACES = {"dotfiles": "~/dotfiles/", "machines": "~/dotfiles/", "project": "~/src/api/"}
 
 ICON = (SRC / "assets" / "icon.svg").read_text()
 # The header carries icon.svg inline, so site.css can colour it from the active theme.
@@ -151,11 +154,16 @@ def toml_tables(text: str) -> list[tuple[str, str]]:
     return [(name, "\n".join(lines).strip("\n")) for name, lines in blocks]
 
 
+def dotfile(path: Path) -> bool:
+    """Is this example a file under a workspace's home/ or home.NAME/?"""
+    return any(part.split(".")[0] == "home" for part in path.relative_to(EXAMPLES).parts[:-1])
+
+
 def caption(path: Path) -> str:
     workspace, *inner = path.relative_to(EXAMPLES).parts
     if not inner:  # directly in examples/
         return "gripsack.toml" if path.suffix == ".toml" else "" if path.suffix == ".sh" else path.name
-    if path.suffix == ".toml" and path.name != "gripsack.toml":  # a fragment of a gripsack.toml
+    if path.suffix == ".toml" and path.name != "gripsack.toml" and not dotfile(path):  # a fragment of a gripsack.toml
         return "gripsack.toml"
     return WORKSPACES.get(workspace, "") + "/".join(inner)
 
@@ -253,6 +261,8 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
     <span>On the wiki</span>
     <a href="{WIKI}/Changelog">Changelog</a>
     <a href="{WIKI}/FAQ">FAQ</a>
+    <a href="{WIKI}/Multiple-machines">Multiple machines</a>
+    <a href="{WIKI}/Validating-configs">Validating configs</a>
     <a href="{WIKI}/Migrating-to-0.7">Coming from 0.6x</a>
     <a href="{WIKI}/Operations">Operations</a>
     <a href="{WIKI}/Guarantees">Guarantees</a>
@@ -267,8 +277,12 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
 
 def build(released: str, installer: bytes) -> None:
     # Every example must at least parse and use only the tables of the 0.7 format.
+    # A dotfile under home/ or home.NAME/ is another program's and only has to parse.
     for path in sorted([*EXAMPLES.rglob("*.toml"), *EXAMPLES.rglob("*.lock")]):
-        unknown = set(tomllib.loads(path.read_text())) - TABLES[path.suffix]
+        tables = set(tomllib.loads(path.read_text()))
+        if dotfile(path):
+            continue
+        unknown = tables - TABLES[path.suffix]
         assert not unknown, f"{path}: not a table of the 0.7 format: {sorted(unknown)}"
     if OUT.exists():
         shutil.rmtree(OUT)
