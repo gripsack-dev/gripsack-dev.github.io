@@ -1,18 +1,9 @@
-[profiles.home]
-hooks = ["enable-timers"]
+[tools]
+restic = "conda:restic"
 
-[[profiles.home.files]]
-source = { kind = "repo_file", path = "systemd/backup.service" }
-destination = "~/.config/systemd/user/backup.service"
-ownership = "tracked_copy"
+[files]
+"~/.config/systemd/user/backup.service" = "copy"
+"~/.config/systemd/user/backup.timer"   = "copy"
 
-[[profiles.home.files]]
-source = { kind = "repo_file", path = "systemd/backup.timer" }
-destination = "~/.config/systemd/user/backup.timer"
-ownership = "tracked_copy"
-
-[hooks.enable-timers]
-trigger = "post_link"
-interpreter = { package = "tools", command = "bash" }
-options = ["-e", "-u", "-o", "pipefail"]
-body_file = "hooks/enable-timers.bash"
+[hooks]
+enable-timers = "hooks/enable-timers.sh"

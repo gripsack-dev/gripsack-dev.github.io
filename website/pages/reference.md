@@ -1,198 +1,277 @@
 # Reference
 
-Every table of `gripsack.toml` and every `grip` command. The examples on this page are cut from one complete file.
+Every table and key of `gripsack.toml`, the shape of `gripsack.lock`, and every `grip` command. The examples on this page are cut from one file.
 
 ## The file
 
-`gripsack.toml` sits at the root of a repository, which is the workspace. `gripsack.lock` beside it records the resolved versions and hashes. Commit both.
+A directory with a `gripsack.toml` is a workspace. `gripsack.lock` beside it records the exact versions and hashes. Commit both.
 
-The file is data. There are no includes, conditions, loops or variables, and the only substitution is the [release selectors](#release-selectors) such as `{version}`. Unknown keys, duplicate names and references to something undeclared are errors: `grip check` reports them with the line in the file.
+All tables are optional, and an empty file is valid. The file is data: there are no includes, conditions, loops, variables or templates, and reading it never runs anything. Unknown keys, duplicate keys and references to something undeclared are errors, reported with a code, the line and column, and what to do.
 
 | Table | Holds |
 |---|---|
-| `schema_version` | Always `1` |
-| `[workspace]` | Name, lockfile, capture exclusions, settings |
-| `[targets.NAME]` | A platform that packages and environments refer to |
-| `[host_runtimes.NAME]` | Host library directories a dynamically linked package may use |
-| `[requirements.NAME]` | The libc and kernel a Conda solve assumes |
-| `[package_defaults]` | The target and layout of packages that name neither |
-| `[packages.NAME]` | A pinned tool |
-| `[environments.NAME]` | Packages and variables for one process |
-| `[hooks.NAME]` | A script run when a profile is applied |
-| `[profiles.NAME]` | Command links, files and hooks deployed to your home directory |
+| [`[tools]`](#tools) | The tools of the default environment, one per line |
+| [`[env]`](#variables) | Variables of the default environment |
+| [`[environments.NAME]`](#environments) | Tools and variables added on top of the default, for `-e NAME` |
+| [`[files]`](#files) | Home only. Destinations that are not plain links from `home/` |
+| [`[hooks]`](#hooks) | Home only. Scripts run after an apply |
+| [`[home]`](#home-settings) | Home only. `keep_generations` and `exclude` |
+| [`[defaults]`](#choosing-a-release-file) | `libc`, the preferred kind of release file for the whole file |
 
-## Workspace
+There is no version key. A file written for a future, incompatible format will say `schema = 2`, and 0.7 refuses it with "this file needs a newer grip".
 
-{{toml reference.toml: top, workspace, workspace.capture, workspace.settings}}
+## Project and home
 
-| Key | Meaning |
-|---|---|
-| `name` | A label for this workspace |
-| `path_base` | What relative paths in the file are relative to: the workspace root |
-| `lockfile` | Where pins are written |
-| `capture.exclude` | Paths left out when Gripsack reads the repository. Entries are literal subtrees or globs (`*`, `?`, `**`) |
-| `settings.keep_generations` | How many generations `grip gc` keeps. Unlimited when absent |
+The same format is used in two places.
 
-Download and archive limits are also settings. The [operations notes]({{wiki}}/Operations) list them.
+| | Project | Home |
+|---|---|---|
+| Found | The nearest `gripsack.toml` at or above the current directory | `~/.config/gripsack/gripsack.toml`, usually a link to your dotfiles repository |
+| Used by | `shell`, `run`, `sync`, `lock`, `update`, `check` | The same commands when no project is found, or with `--home`. Always by `plan`, `apply`, `rollback`, `generations`, `status` |
+| Tools reach `PATH` through | The shell or command that `grip` starts | Links in `~/.local/bin` |
+| Files and hooks | `home/`, `[files]`, `[hooks]` and `[home]` are not deployed. `grip check` says so in a note | Deployed by `grip apply` |
 
-## Targets and requirements
+Inside `grip shell`, `PATH` is the project's commands and then whatever it was before, which already contains `~/.local/bin`. A project tool shadows a home tool of the same name, and every other home tool stays available. Both use one store, so identical pins are kept once. There is exactly one home, and a project never writes to your home directory.
 
-{{toml reference.toml: targets.linux, targets.gnu, host_runtimes.gnu, requirements.glibc, package_defaults}}
+## Tools
 
-A **target** names an operating system and architecture, and optionally an ABI. A static binary needs no ABI. A dynamically linked package names a GNU target and a **host runtime**: the directories it may load host libraries from. Those directories are trusted input from the machine, so list only ones you control.
+A tool is a name and a source. The short form is one string; the table form adds keys.
 
-A **requirement** is the libc and kernel baseline a Conda solve assumes. It is checked again on every machine that runs the result.
+{{toml reference/gripsack.toml: tools}}
 
-`package_defaults` supplies a target and a layout to packages that omit them. Nothing else is inherited or merged.
+| Short form | Table key | The lock pins | `grip update` moves it to |
+|---|---|---|---|
+| `"github:OWNER/REPO[@VERSION]"` | `github` | Tag, asset URL, SHA-256, tree digest | The newest release that is not a pre-release |
+| `"conda:PACKAGE[@VERSION]"` | `conda` | Every archive of the solve, by URL and SHA-256 | The newest solve |
+| `"git:URL[@REF]"` | `git` | Commit and tree digest | The head of the branch or tag. A full commit never moves |
+| `"url:https://…"` | `url` | SHA-256 and tree digest | The same location, read again |
+| `"path:DIR"` | `path` | SHA-256 and tree digest | The same directory, read again |
 
-## Packages
+| Key of the table form | Meaning | When absent |
+|---|---|---|
+| `version` | Limits what the lock may hold. `"14"` matches `14.1.1` and `v14.1.1`. Conda also takes `">=3.12,<3.14"` | Any version |
+| `asset` | GitHub: the release file, as an exact name or a glob. It must match exactly one | [Chosen for you](#choosing-a-release-file) |
+| `bin` | Commands to expose: names, or `{ name = "path" }` for an alias. `[]` exposes none | Found in the tool |
+| `with` | Conda: further match specifications, solved into the same prefix | None |
+| `channels` | Conda: channels in priority order | `["conda-forge"]` |
+| `glibc` | Conda: solve as if the machine had this glibc, for a lock shared with older machines | The glibc of the machine that locks |
 
-A package is a source plus the commands it provides. Nothing is installed into a global prefix: environments and profiles select packages by name.
+A Conda tool is one solve and one prefix. Libraries that must import each other go in one tool's `with`. Two Conda tools are isolated from each other, as two `pipx` installs are. Package install scripts are never run.
 
-| Key | Meaning |
-|---|---|
-| `source` | `github_release`, `git` or `conda_environment` |
-| `commands` | Command name to path inside the package. `{}` for a package that only supplies files |
-| `target` | A name from `[targets]` |
-| `layout` | `relocatable` for an archive that runs from where it is unpacked, `prefix_materialized` for a Conda prefix |
-| `archive_root` | `single_directory` when the archive wraps everything in one top-level directory. Paths are then relative to that directory |
-| `host_runtime` | A name from `[host_runtimes]`, for dynamically linked packages |
+### What Gripsack finds out
 
-### GitHub release
+These facts are worked out when a tool is locked, written to the lock, and never worked out again.
 
-{{toml reference.toml: packages.bat, packages.nvim}}
+| Fact | Rule | Refuses when |
+|---|---|---|
+| Release file | See [the next section](#choosing-a-release-file) | More than one file remains. The error lists them and the `asset` line to write |
+| Archive root | One directory is stripped if the archive has exactly one at the top | Never |
+| Commands | Executables in `bin/`, else at the root, else in `usr/bin/`. A bare binary is one command named after the tool. Conda: what the named package itself installs in `bin/` | Two tools of one environment expose the same name |
+| What the binary needs | Read from the ELF headers: static, or glibc with the version and the host libraries it needs. Checked against the machine before use | The machine cannot satisfy it |
 
-`repo` and `asset` select a release file. `grip update` resolves the newest release, verifies the download and records its tag and SHA-256 in the lock.
+## Choosing a release file
 
-### Release selectors
+A GitHub release usually carries many files. Gripsack keeps those for Linux x86_64 (`x86_64`, `amd64`, `x64`) and drops checksums, signatures, SBOMs, source archives and distribution packages. From what is left it prefers a musl or static build, then an archive over a bare binary.
 
-`asset`, the values of `commands`, and the `path` and `include` of [artifact sources](#files) may contain selectors. They are filled in from that package's own entry in the lock, never from the network.
+Three things decide the choice, in this order:
 
-| Selector | Value |
-|---|---|
-| `{version}` | The locked tag, exactly as published |
-| `{version.bare}` | The tag without one leading `v` |
-| `{os}`, `{arch}` | `linux`, `x86_64` |
-| `{arch.go}`, `{arch.x64}` | `amd64`, `x64` |
-| `{target}` | `x86_64-unknown-linux-musl` |
+1. **The tool's `asset`**, an exact name or a glob such as `"fish-static-amd64-*.tar.xz"`. A glob survives version bumps. Matching no file, or more than one, fails the lock and lists the candidates.
+2. **`[defaults] libc`**, one line that switches the preference of the whole file. `"musl"` is the default and prefers musl and static builds. `"gnu"` prefers glibc builds.
+3. **The built-in order** described above.
 
-### Git
+{{toml reference/gripsack.toml: defaults}}
 
-{{toml reference.toml: packages.tpm}}
+If more than one file still remains, Gripsack refuses and asks. It never picks at random:
 
-`rev` is a commit. The package is the checked-out tree.
+```text
+error[E0211]: 3 release assets of `fish` fit linux x86_64 and none is preferred
+ --> gripsack.toml:2:8
+  |
+2 | fish = "github:fish-shell/fish-shell"
+  |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = candidates: fish-4.2.0-linux-x86_64.tar.xz, fish-static-amd64-4.2.0.tar.xz,
+                fish-4.2.0-x86_64.pkg.tar.zst
+  = help: choose one:
+    fish = { github = "fish-shell/fish-shell", asset = "fish-static-amd64-*.tar.xz" }
+```
 
-### Conda
+The chosen file is recorded in the lock, and `grip plan` and `grip update` show it. A later release of Gripsack may learn to choose in more cases. It will never move a pin by itself: a changed preference takes effect only on `grip update`, which prints it.
 
-{{toml reference.toml: packages.tools}}
+## Variables
 
-One solve for the whole environment, transitive dependencies included. Version constraints are Conda match specifications: `"*"`, `"3.13.*"`, `">=1.2,<2"`. The lock fixes every archive in the closure. Package install scripts are never run.
+{{toml reference/gripsack.toml: env}}
 
-<!-- TODO(0.7): the scope table in gripsack-dev/gripsack#455 also keeps tarball, local-file and
-     frozen Pixi-lock sources. Document their keys here once the 0.7 reader names them. -->
+Values are literal strings. A leading `~/` is expanded. `PATH` is not allowed: commands reach the `PATH` through tools.
+
+In a project the variables are set for the shell or command `grip` starts. At home, `grip apply` writes them to `current/session/env.sh` and `env.fish` in the [state directory](#state), for your shell profile to source.
 
 ## Environments
 
-{{toml reference.toml: environments.dev}}
+An environment is what `shell`, `run` and `apply` act on. The default environment is the top-level `[tools]` and `[env]`. A named environment is the default plus its own additions:
 
-| Key | Meaning |
-|---|---|
-| `packages` | Packages whose commands are on the path inside the environment |
-| `target` | A name from `[targets]` |
-| `env` | Variables set for the process. Values are literal strings |
+{{toml reference/gripsack.toml: environments.cpp.tools, environments.cpp.env}}
 
 ```sh
-grip run dev -- pytest -q
-grip shell dev
+grip shell -e cpp
+grip run -e cpp -- cmake -B build
 ```
 
-Both start in your current directory. Nothing is deployed and no generation is made.
+| Table | Holds |
+|---|---|
+| `[environments.NAME.tools]` | Further tools, in the same forms as `[tools]`. Tool names are unique in the whole file |
+| `[environments.NAME.env]` | Further variables |
+| `[environments.NAME.files]`, `[environments.NAME.hooks]` | Home only. Further files and hooks, deployed by `grip apply NAME` |
+
+At home, `grip apply` deploys the default environment, so the tools of a named environment are never linked into `~/.local/bin`. `grip apply NAME` deploys a named environment instead, which is how [machines that differ](/outside.html#machines-that-differ) are handled. The choice is remembered.
+
+## Files
+
+Home only. Every regular file under `home/` in the workspace is deployed as a link at the same path under `~`: `home/.config/nvim/init.lua` becomes `~/.config/nvim/init.lua` without a line in the file. Directories are created as needed and never owned. `[files]` holds only the exceptions:
+
+{{toml reference/gripsack.toml: files}}
+
+The key is the destination, `~/…` or an absolute path, so TOML itself rejects a destination written twice.
+
+| Value | The destination is | Use it for |
+|---|---|---|
+| `"link"`, or no entry at all | A link to read-only content that follows the current generation | Configuration the application only reads |
+| `"copy"` | A real file. Later edits are detected and kept | Files the application rewrites |
+| `"block"` | One marked section of a file that others also write | `~/.bashrc`, `~/.profile` |
+| `{ link = "PATH" }`, `{ copy = "PATH" }`, `{ block = "PATH" }` | The same, from a file or tree elsewhere in the workspace. Trees take `exclude = ["GLOB"]` | Sources outside `home/`, destinations outside `~` |
+| `{ tool = "NAME" }`, optionally with `path = "GLOB"` | A link to a tool's tree, or to the one file or directory the glob matches | Plugins and libraries |
+
+The mode is never guessed, because it decides whether your edits survive. The executable bit comes from the source file; other permission bits are not managed.
+
+Gripsack writes a destination only when it is absent, still holds what Gripsack put there, or already holds the same bytes. An edited copy is left alone and reported. Any other file is refused unless `--take-over` names it. A file that is taken over is kept, and comes back when you roll back or stop managing the path. [How apply works](#how-apply-works) gives the exact rule.
 
 ## Hooks
 
-A hook is a script that runs when a profile is applied. Its body is an ordinary file in the repository, read as bytes: reading `gripsack.toml` never executes anything.
+Home only. A hook is a script in the workspace that runs after an apply. Reading `gripsack.toml` never executes anything; the script is an ordinary file.
 
-{{toml reference.toml: hooks.bat-cache, profiles.home}}
+{{toml reference/gripsack.toml: hooks}}
 
-{{file hooks/bat-cache.bash}}
+{{file reference/hooks/bat-cache.bash}}
 
-| Key | Meaning |
+| Form | Meaning |
 |---|---|
-| `trigger` | `post_link` runs after the new generation is current. `on_remove` runs when the hook leaves the profile |
-| `interpreter` | The package command that runs the body |
-| `options` | Arguments passed to the interpreter before the body |
-| `body_file` | Path of the script in the repository |
-| `env` | Variables for the script. Each value is a typed reference to a path inside a package |
+| `NAME = "SCRIPT"` | Run this script |
+| `NAME = { run = "SCRIPT", env = { … } }` | Run it with variables. A value is a literal string, or `{ tool = "NAME", path = "…" }` for a path inside a tool |
 
-A profile runs the hooks it lists. Hooks run after the change is committed, so a failing hook is reported and does not undo the generation. A hook can run again after an interruption: write it so that running twice is harmless. `grip plan` shows hook bodies that are new since the last apply.
+The first line of the script picks the interpreter. `#!/bin/sh`, or no first line, runs the machine's `/bin/sh`. `#!/usr/bin/env NAME` runs the command `NAME` of the applied environment, or `bin/NAME` of the tool called `NAME`: above, the `bash` tool, which is not on your `PATH`.
 
-## Profiles
+A hook runs after the new generation is current, when the hook is new or its script, variables or tools changed. Hooks run in name order. A hook sees `HOME`, the environment's commands on `PATH` before `/usr/bin:/bin`, the variables of `[env]` and its own. It may run again after an interruption, so write it so that running twice is harmless. A failing hook is reported and does not undo the generation.
 
-A profile is what lands in your home directory. `grip plan NAME` and `grip apply NAME` act on that profile alone.
+## Home settings
 
-### Command links
+{{toml reference/gripsack.toml: home}}
 
-{{toml reference.toml: profiles.home.command_links}}
-
-Every command of the listed packages becomes a symlink in `directory`, pointing straight at the pinned executable. Add that directory to your `PATH` yourself.
-
-### Files
-
-{{toml reference.toml: profiles.home.files}}
-
-| `source.kind` | Selects |
-|---|---|
-| `repo_file` | One file in the repository, by `path` |
-| `repo_tree` | A directory in the repository. Each file under it is owned separately |
-| `artifact_file` | One file inside a `package`, by `path` |
-| `artifact_tree` | Part of a package. `include` lists path prefixes, not globs |
-
-| `ownership` | The destination is | Use it for |
+| Key | Meaning | Default |
 |---|---|---|
-| `symlink` | A link to read-only content in the store | Configuration the application only reads |
-| `tracked_copy` | A real file. Later edits are detected and kept | Files the application rewrites |
-| `managed_block` | One section of a file, between markers named by `marker` | Shared files such as `~/.bashrc` |
+| `keep_generations` | How many generations are kept. `grip apply` prunes beyond it | `5` |
+| `exclude` | Globs under `home/` that are not deployed | None |
 
-A `destination` is an absolute path or starts with `~/`, and lies outside the repository. Two entries may not claim the same destination, except managed blocks with different markers.
+Download, archive and concurrency limits are not in the file, because a cloned project must not be able to raise them. They are `GRIPSACK_*` environment variables.
 
-Gripsack writes a destination only when it is absent or still holds what Gripsack last put there. A tracked copy you have edited is left alone. A file Gripsack never wrote is refused unless you pass `--take-over`.
+## The lock
+
+`gripsack.lock` is the only place versions live. It is TOML, written by `grip`, and meant to be committed and read in a diff. This is the lock of the three-tool home on the [front page](/):
+
+{{toml dotfiles/gripsack.lock}}
+
+- **One block per tool, sorted by name**, so a merge conflict stays local. There are no timestamps, host names or absolute paths.
+- **Everything needed is in the file.** With the lock and its URLs, any machine reproduces the same trees and verifies them by digest. No service is asked what the latest version is.
+- **`spec`** is a digest of the tool's line in `gripsack.toml`. A tool that is new, or whose line changed, is resolved again. No other pin moves.
+- **`inferred`** lists the facts Gripsack worked out, as opposed to the ones you wrote.
+- **Facts about a platform sit in a platform table.** Only `linux-x86_64` exists today. Another platform would add a sibling table and not change the format.
+
+| Command | Effect on the lock |
+|---|---|
+| `grip lock` | Completes it: resolves tools that are new or changed. Does nothing else |
+| `grip lock --check` | Exits 1 if `grip lock` would change it |
+| Any command that needs the lock | Completes it first, as `cargo build` does |
+| `--locked` on any command | Makes a lock that needs completing an error. For CI |
+| `grip update [NAME…]` | Moves every pin, or the named ones, and prints `name old → new` |
+| `grip update --check` | Reports what would move. Exits 1 if anything would |
 
 ## Commands
 
-| Command | What it does |
-|---|---|
-| `grip init [DIR]` | Write a starter `gripsack.toml` |
-| `grip check` | Validate the file. Changes nothing |
-| `grip update [PACKAGE...]` | Resolve sources and write `gripsack.lock`. With names, only those packages move |
-| `grip update --check` | Report what would move. Exit status 0 means current, 1 means changes, 2 means it could not finish |
-| `grip plan [PROFILE...]` | List every change an apply would make |
-| `grip apply [PROFILE...]` | Fetch what is missing, deploy the profiles and make a generation |
-| `grip run ENV -- COMMAND` | Run one command in an environment |
-| `grip shell ENV` | Open a shell in an environment |
-| `grip generations` | List the generations kept on disk |
-| `grip rollback [N]` | Return to the previous generation, or to generation N |
-| `grip gc [--dry-run]` | Delete what no kept generation needs |
-| `grip adopt PATH` | Bring an existing file or directory into the workspace, then stop for review |
-| `grip why-owns PATH` | Say which profile owns a deployed path |
-| `grip store-verify [--repair]` | Re-hash everything kept in the store. With `--repair`, remove what is corrupt so the next apply fetches it again |
-| `grip doctor` | Check the installation and its state |
-| `grip self-update [--check]` | Replace `grip` with the latest release |
+Names and meanings are fixed from 0.7.0. Later releases only add to this table.
 
-| Option | Applies to | Meaning |
+| Command | What it does | In |
 |---|---|---|
-| `--repo PATH` | Commands that read a workspace | Use the workspace at PATH. The default is the current directory |
-| `--take-over` | `plan`, `apply` | Replace files at the selected destinations that Gripsack did not write |
-| `--yes`, `-y` | Every command | Answer confirmations, for scripts and CI |
+| `grip init [DIR] [--home]` | Write a starter file. With `--home`, make this directory the home workspace | 0.7.0 |
+| `grip check` | Validate the file and the lock, offline | 0.7.0 |
+| `grip lock [--check]` | Complete the lock | 0.7.0 |
+| `grip update [NAME…] [--check]` | Move pins to newer versions | 0.7.0 |
+| `grip sync [-e ENV]` | Fetch and unpack what the environment needs | 0.7.0 |
+| `grip run [-e ENV] [--] COMMAND…` | Run one command in the environment | 0.7.0 |
+| `grip shell [-e ENV]` | Open `$SHELL` in the environment | 0.7.0 |
+| `grip plan [ENV]` | List the change an apply would make in your home directory | 0.7.0 |
+| `grip apply [ENV] [--take-over [PATH…]]` | Make that change, as a new generation | 0.7.0 |
+| `grip rollback [N]` | Return to the previous generation, or to generation N | 0.7.0 |
+| `grip generations` | List the generations kept | 0.7.0 |
+| `grip status [PATH]` | The home generation and the lock at a glance. With a path, who owns it | 0.7.0 |
+| `grip gc [--dry-run] [--keep N]` | Delete what nothing kept needs | 0.7.0 |
+| `grip doctor [--store] [--repair]` | Check the installation. `--store` re-hashes the store, `--repair` drops what is corrupt | 0.7.0 |
+| `grip self-update [--check]` | Replace `grip` with the latest release | 0.7.0 |
+| `grip add SPEC… [-e ENV]` | Add tools to the file and the lock: `grip add github:sharkdp/bat` | Coming in 0.7.1 |
+| `grip remove NAME…` | Remove tools from the file and the lock | Coming in 0.7.1 |
+| `grip adopt PATH` | Bring an existing file of your home into `home/` and take it over | Coming in 0.7.1 |
+| `grip env [-e ENV]` | Print the environment, for `eval` and `.envrc` | Coming in 0.7.2 |
+| `grip hook SHELL` | Shell activation: switch the project environment on `cd`, in bash, zsh and fish | Coming in 0.7.2 |
+| `grip status`, per destination | Which deployed files have drifted | Coming in 0.7.3 |
 
-`grip COMMAND --help` lists every option of the installed version.
+| Option | Meaning |
+|---|---|
+| `-C DIR` | Act as if started in DIR |
+| `--home` | Use the home workspace even inside a project |
+| `--locked` | Fail instead of changing the lock |
+| `--yes` | Answer confirmations, for scripts and CI |
+| `--json` | Machine-readable output. On `check` and `plan` in 0.7.0; on every reporting command from 0.7.3 |
+
+Exit status: 0 success, 1 a `--check` found a difference, 2 anything else.
+
+Shell activation, when it arrives, is one line in your shell profile: `eval "$(grip hook bash)"`. It will only ever activate an environment you have already prepared yourself with `grip sync`, `run` or `shell`: entering a directory is never enough to run a stranger's binaries.
+
+## How apply works
+
+Deployment is a store, one pointer and a small rule.
+
+1. **Store.** Every object is immutable and named by its SHA-256: tool trees, file contents, and files Gripsack displaced.
+2. **Generation.** One manifest that lists every destination with its mode and digest, and beside it a tree of links into the store. A generation never changes.
+3. **Pointer.** `current` is a link to one generation. It is replaced by one atomic rename.
+4. **Stable links.** A linked destination points through the pointer: `~/.local/bin/rg` points to `current/bin/rg`, and `~/.config/nvim/init.lua` to `current/home/.config/nvim/init.lua`. Those targets never change, so switching generations switches every linked file and every command in one rename, with no write in your home directory.
+5. **Converge.** What remains is small: links to add or remove when the set of destinations changes, and `copy` and `block` content. Each destination is brought in line by one decision and one atomic step. Doing it twice changes nothing.
+
+`grip apply` is **stage** (fill the store, write the generation, check every destination and refuse now if one is foreign), **commit** (move the pointer), **converge**. Before commit, nothing outside the state directory has changed. An apply interrupted after commit finishes on the next `grip` command. Rollback is the same operation: move the pointer to an older generation, converge.
+
+The decision for one destination, between the generation being left and the one being entered:
+
+| What is there now | The new generation has this destination | It does not, and the old one did |
+|---|---|---|
+| Nothing | Install | Nothing to do |
+| Gripsack's own: its link, or the bytes it put there | Install the new content | Remove, and put back what was displaced |
+| The same bytes as the new content, in any form | Install. Nothing can be lost | |
+| Anything else | Leave it and report. With `--take-over`, keep it in the store as displaced, then install | Leave it |
+
+**Displace, never destroy.** No step deletes or overwrites your bytes in place. Installing into an occupied destination swaps the new object in and looks at what came out. If it is not what was expected, because something wrote there in between, it is kept in the store and reported.
+
+A destination on a filesystem without atomic rename, such as a Windows drive mounted in WSL, is deployed on a best-effort basis, and `grip status` says so.
 
 ## State
 
+Everything Gripsack keeps is under `~/.local/share/gripsack`. `GRIPSACK_HOME` moves it.
+
 | Path | Holds |
 |---|---|
-| `gripsack.toml`, `gripsack.lock` | What you want and the exact versions. In your repository |
-| `~/.local/share/gripsack` | The store, generations and journals. `GRIPSACK_HOME` or `XDG_DATA_HOME` move it |
+| `store/` | Immutable objects by SHA-256: tool trees, file contents, displaced files |
+| `generations/N/manifest` | Every destination of generation N with its mode and digest, and its tools and hooks |
+| `generations/N/home/`, `bin/`, `session/` | Links into the store, derived from the manifest |
+| `current` | A link to one generation. Links in your home directory point through it |
+| `pending` | The generation being left while an apply is unfinished |
+| `roots/` | What running shells and known projects still need, read by `grip gc` |
+| `format` | `1`. State from before 0.7 is refused with one message: move the directory away and apply again |
 
-The state directory is not a cache. Do not delete parts of it by hand: `grip gc` reclaims space, and journals are what recovery reads after an interrupted apply.
+Deleting the state directory loses the rollback history and the displaced files, and nothing else. Tools come back from the lock, files from the workspace. Do not delete parts of it by hand: `grip gc` reclaims space.
 
 Set `GITHUB_TOKEN` or `GH_TOKEN` if you track more than a few GitHub releases, because anonymous API requests are limited to 60 per hour. `HTTPS_PROXY`, `NO_PROXY` and `SSL_CERT_FILE` are honored. The [operations notes]({{wiki}}/Operations) cover logs, limits and recovery.

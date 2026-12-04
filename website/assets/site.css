@@ -5,7 +5,7 @@
   --bg: #f8f8f3; --surface: #fdfdf9; --sunken: #eff1e9;
   --line: #dce1d6; --line-strong: #a9b8a8;
   --text: #20362d; --muted: #4c5f55; --accent: #18765b; --leather: #8f5a33;
-  --string: #4a6532; --number: #71598a; --selector: #7a5c1e;
+  --string: #4a6532; --number: #71598a;
   --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --page: 72rem;
@@ -16,7 +16,7 @@
     --bg: #151d19; --surface: #1c2720; --sunken: #111914;
     --line: #35473b; --line-strong: #53695b;
     --text: #e3e9dd; --muted: #a3b0a4; --accent: #9bc7ac; --leather: #cea989;
-    --string: #a8bb87; --number: #b7a6c9; --selector: #d3b477;
+    --string: #a8bb87; --number: #b7a6c9;
   }
 }
 :root[data-theme="dark"] {
@@ -24,7 +24,7 @@
   --bg: #151d19; --surface: #1c2720; --sunken: #111914;
   --line: #35473b; --line-strong: #53695b;
   --text: #e3e9dd; --muted: #a3b0a4; --accent: #9bc7ac; --leather: #cea989;
-  --string: #a8bb87; --number: #b7a6c9; --selector: #d3b477;
+  --string: #a8bb87; --number: #b7a6c9;
 }
 :root[data-theme="light"] { color-scheme: light; }
 
@@ -77,9 +77,12 @@ code { font: .875em var(--mono); background: var(--sunken); border-radius: 4px; 
 .k, .kn, .kr, .nt, .ow { color: var(--accent); font-weight: 600; }
 .s, .s1, .s2, .sd, .sa, .l { color: var(--string); }
 .mi, .mf, .kc, .kt, .nb, .nv, .si, .se { color: var(--number); }
-.sel { color: var(--selector); font-weight: 600; }
 .o, .p { color: var(--muted); }
 .c, .c1, .ch, .cm { color: var(--muted); font-style: italic; }
+/* Terminal sessions: the prompt, grip's output, and the status word that starts an output line */
+.gp { color: var(--leather); user-select: none; }
+.go { color: var(--muted); }
+.go b { color: var(--accent); font-weight: 600; }
 
 /* Landing */
 .eyebrow { color: var(--accent); margin-bottom: 1rem; }
@@ -92,8 +95,10 @@ code { font: .875em var(--mono); background: var(--sunken); border-radius: 4px; 
 .hero .cta + .code { margin-top: 2.5rem; }
 .hero .code pre { font-size: .78rem; }
 .hero-file p { margin: 1.25rem 0 0; font-size: .88rem; color: var(--muted); }
+.hero-file p + .code { margin-top: 2.25rem; }
 .install { max-width: 34rem; margin-block: 1.75rem 1.25rem; }
 .install code::before, .cmd::before { content: "$ "; color: var(--leather); }
+.cmd.line::before { content: none; }
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin: 0; }
 .button { display: inline-block; padding: .7rem 1.2rem; border-radius: 8px; background: var(--text); color: var(--bg); font-weight: 600; text-decoration: none; }
 .button:hover { background: var(--accent); }
@@ -104,6 +109,7 @@ code { font: .875em var(--mono); background: var(--sunken); border-radius: 4px; 
 .cards > *, .steps > * { display: flex; flex-direction: column; padding: 1.4rem 1.4rem 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .cards h3, .steps h3 { font-size: 1.1rem; margin-bottom: .6rem; }
 .cards p, .steps p { color: var(--muted); font-size: .95rem; flex: 1; }
+.cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cmd { display: block; margin-top: .5rem; padding: .55rem .75rem; border-radius: 7px; background: var(--sunken); font-size: .8rem; overflow-x: auto; white-space: nowrap; }
 .steps { counter-reset: step; }
 .steps > * { counter-increment: step; }
@@ -139,7 +145,7 @@ td:first-child { white-space: nowrap; }
 
 @media (max-width: 60rem) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; padding-block: 3rem; }
-  .cards, .steps { grid-template-columns: minmax(0, 1fr); }
+  .cards, .cards.two, .steps { grid-template-columns: minmax(0, 1fr); }
   .doc { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 2rem; }
   .doc > main:only-child { grid-column: 1; }
   .toc { position: static; max-height: none; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }

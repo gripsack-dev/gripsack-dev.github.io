@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""Write the repetitive part of gripsack.toml. You run this; grip never does."""
+"""Write gripsack.toml from a shorter description. You run this; grip never does."""
 
-TOOLS = {  # package: (repository, release asset, command)
-    "ripgrep": ("BurntSushi/ripgrep", "ripgrep-{version}-x86_64-unknown-linux-musl.tar.gz", "rg"),
-    "fd": ("sharkdp/fd", "fd-{version}-x86_64-unknown-linux-musl.tar.gz", "fd"),
-    "bat": ("sharkdp/bat", "bat-{version}-x86_64-unknown-linux-musl.tar.gz", "bat"),
-}
+RELEASES = ["BurntSushi/ripgrep", "sharkdp/fd", "sharkdp/bat", "casey/just"]
+MACHINES = {"laptop": ["helix", "gh"], "server": ["htop", "tmux"]}  # Conda packages
 
-print(open("gripsack.head.toml").read(), end="")
-for name, (repo, asset, command) in TOOLS.items():
-    print(f"""
-[packages.{name}]
-source = "github_release"
-repo = "{repo}"
-asset = "{asset}"
-archive_root = "single_directory"
-commands = {{ {command} = "{command}" }}""")
+print("[tools]")
+for repo in RELEASES:
+    print(f'{repo.split("/")[1]} = "github:{repo}"')
+for machine, packages in MACHINES.items():
+    print(f"\n[environments.{machine}.tools]")
+    for package in packages:
+        print(f'{package} = "conda:{package}"')

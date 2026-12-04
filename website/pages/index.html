@@ -2,76 +2,87 @@
   <div>
     <p class="eyebrow">Gripsack {{version}} · Linux x86_64 and WSL2 · alpha</p>
     <h1>Your tools, environments and dotfiles in <em>one TOML file.</em></h1>
-    <p class="lede">Gripsack pins tools from GitHub releases, Git and Conda, runs commands in named environments, and owns the files it places in your home directory. <code>grip plan</code> shows every change before it happens. <code>grip apply</code> makes a generation you can roll back to.</p>
+    <p class="lede">One line names a tool. <code>gripsack.lock</code> pins it, byte for byte. Put the file in a repository and <code>grip shell</code> opens a shell with the project's tools. Put it in your dotfiles and <code>grip apply</code> sets up your home directory, as a generation you can roll back.</p>
     <p class="cta"><a class="button" href="/start.html">Get started</a><a href="/reference.html">Reference</a><a href="#install">Install</a></p>
 {{file landing.sh}}
   </div>
   <div class="hero-file">
-{{toml gripsack.toml: packages.ripgrep, packages.python, environments.dev, profiles.home.command_links, profiles.home.files#1, profiles.home.files#3}}
-    <p>Most of a 60-line file. <a href="/start.html#the-whole-file">Read all of it</a></p>
-  </div>
-</section>
-
-<section aria-labelledby="what">
-  <p class="eyebrow">What it manages</p>
-  <h2 id="what">Three things, and nothing else.</h2>
-  <div class="cards">
-    <article>
-      <h3>Pinned tools</h3>
-      <p>A release asset, a Git revision or a whole Conda solve is a package. <code>grip update</code> resolves it and records the exact version and hash in <code>gripsack.lock</code>. Nothing installs into a global prefix, and nothing moves until you update again.</p>
-      <code class="cmd">grip update</code>
-    </article>
-    <article>
-      <h3>Named environments</h3>
-      <p>An environment is a set of packages and variables for one process. Use it for a single command or for a shell, in whichever directory you are working in. Your login shell stays as it was.</p>
-      <code class="cmd">grip run dev -- pytest</code>
-    </article>
-    <article>
-      <h3>Owned files</h3>
-      <p>Every destination has an owner and a mode: a symlink into the store, a tracked copy that keeps your later edits, or one marked block inside a file that is otherwise yours. A file Gripsack did not write is never overwritten silently.</p>
-      <code class="cmd">grip plan home</code>
-    </article>
+{{toml dotfiles/gripsack.toml}}
+    <p><strong>A home, complete.</strong> Three tools on your <code>PATH</code>, one variable, and every file under <code>home/</code> linked into place. <a href="/start.html">Build it step by step</a></p>
+{{toml project/gripsack.toml}}
+    <p><strong>A project, complete.</strong> Anyone who clones the repository and runs <code>grip shell</code> gets the same tools. <a href="/start.html#a-project">See it run</a></p>
   </div>
 </section>
 
 <section aria-labelledby="how">
-  <p class="eyebrow">How a change happens</p>
-  <h2 id="how">Plan. Apply. Go back.</h2>
-  <p>Setting up a machine is usually a pile of commands nobody can replay. Here it is a file you can read, a change you can review and a state you can return to.</p>
+  <p class="eyebrow">How it works</p>
+  <h2 id="how">Write a few lines. Lock. Use.</h2>
+  <p>The file says what you want and nothing the tool can find out by itself. There are no versions, platforms, archive layouts or checksums to type, and no includes, conditions or templates to debug. Reading the file never runs anything.</p>
   <ol class="steps">
     <li>
-      <h3>Read the plan</h3>
-      <p>Every file that would be written, linked or left alone, listed before anything is touched. Planning downloads no package.</p>
-      <code class="cmd">grip plan</code>
+      <h3>Write a few lines</h3>
+      <p>A tool is a name and where it comes from: a GitHub release, a Conda package, a Git repository, a URL or a directory. A file under <code>home/</code> needs no line at all.</p>
+      <code class="cmd line">ripgrep = "github:BurntSushi/ripgrep"</code>
     </li>
     <li>
-      <h3>Apply it as one step</h3>
-      <p>Prior state is journaled, each destination is checked again for your own edits, and one atomic rename makes the new generation current.</p>
+      <h3>Lock pins everything</h3>
+      <p>Gripsack picks the release file, finds the commands and reads what the binary needs from the machine, once. The version, URL and SHA-256 go into <code>gripsack.lock</code>. Commit both files.</p>
+      <code class="cmd">grip lock</code>
+    </li>
+    <li>
+      <h3>Apply it, or step into it</h3>
+      <p>At home, apply links the tools into <code>~/.local/bin</code> and your files into place. In a repository, shell and run use the project's tools and never write to your home.</p>
       <code class="cmd">grip apply</code>
-    </li>
-    <li>
-      <h3>Return to an earlier state</h3>
-      <p>Each apply keeps a generation. Rolling back restores its files from retained bytes. Nothing is downloaded or rebuilt.</p>
-      <code class="cmd">grip rollback</code>
+      <code class="cmd">grip shell</code>
     </li>
   </ol>
+</section>
+
+<section aria-labelledby="safe">
+  <p class="eyebrow">Why it is safe to try</p>
+  <h2 id="safe">You can always go back, and nothing of yours is lost.</h2>
+  <p>Setting up a machine is usually a pile of commands nobody can replay. Here it is a file you can read, a change you can review first and a state you can return to.</p>
+  <div class="cards two">
+    <article>
+      <h3>Every apply is a generation</h3>
+      <p><code>grip plan</code> lists what would change in your home directory and changes nothing. <code>grip apply</code> then records the result as a numbered generation: these tools, these files. The last five are kept.</p>
+      <code class="cmd">grip plan</code>
+    </article>
+    <article>
+      <h3>Rollback is one step</h3>
+      <p>Your linked files and commands all point through one pointer to the current generation. Rolling back moves that pointer, so they switch together, at once. Nothing is downloaded or rebuilt.</p>
+      <code class="cmd">grip rollback</code>
+    </article>
+    <article>
+      <h3>Your edits are never destroyed</h3>
+      <p>Gripsack writes only where there is nothing, its own earlier work, or the very same content. A file it did not write stops the apply before anything changes. If you tell it to replace one, your version is kept and comes back when you roll back.</p>
+      <code class="cmd">grip apply --take-over ~/.vimrc</code>
+    </article>
+    <article>
+      <h3>Nothing moves by itself</h3>
+      <p>The lock names every download and its hash, so a colleague, CI and your next machine get the same bytes. A pin moves only when you run <code>grip update</code>, and it prints the old version and the new one.</p>
+      <code class="cmd">grip update ripgrep</code>
+    </article>
+  </div>
   <ol class="gens" aria-label="Generations kept on disk">
     <li>generation 1</li>
     <li>generation 2</li>
     <li class="current">generation 3 <span>current</span></li>
   </ol>
-  <p>The rules that decide what may be written, deleted or recovered after a crash live in a small Rust kernel, and they are proved in Lean. <a href="{{wiki}}/Guarantees">What is proved and what is assumed</a></p>
+  <p>An apply that is interrupted finishes on the next command. Deleting Gripsack's own state loses the rollback history and nothing else: tools come back from the lock, files from your repository. <a href="/reference.html#how-apply-works">How apply works</a></p>
 </section>
 
 <section aria-labelledby="less">
   <p class="eyebrow">Smaller on purpose</p>
   <h2 id="less">The rest belongs to tools you already know.</h2>
-  <p>Earlier releases also ran containers, scheduled jobs, executed task graphs and evaluated TypeScript. Gripsack 0.7 removes all of that. Each need already has a tool that does it properly, and Gripsack manages that tool's files like any others.</p>
+  <p>Gripsack pins tools, opens environments and places files. It does not run services, schedule jobs, run tasks, install Python packages or keep secrets. Each of those already has a tool that does it properly, and Gripsack pins that tool and places its files like any others.</p>
   <dl class="swap">
-    <dt>Services</dt><dd>A <code>compose.yaml</code> is an ordinary managed file. Docker Compose runs it.</dd>
-    <dt>Scheduled jobs</dt><dd>A systemd <code>.service</code> and <code>.timer</code>, deployed by your profile.</dd>
-    <dt>Tasks</dt><dd>A <code>justfile</code> or <code>Makefile</code>, run as <code>grip run dev -- just test</code>.</dd>
-    <dt>Scripted configuration</dt><dd>Any program that writes <code>gripsack.toml</code>. Gripsack reads data and runs no generator.</dd>
+    <dt>Services</dt><dd>Docker Compose. A <code>compose.yaml</code> is a file under <code>home/</code>, or lives in the project.</dd>
+    <dt>Scheduled jobs</dt><dd>systemd user units: two <code>"copy"</code> files, and a hook that enables the timer.</dd>
+    <dt>Tasks</dt><dd>A <code>justfile</code> or <code>Makefile</code>, run as <code>grip run -- just test</code>.</dd>
+    <dt>PyPI packages</dt><dd><code>uv</code> or <code>pip</code>, inside the environment. Gripsack pins the interpreter.</dd>
+    <dt>Machines that differ</dt><dd>A named environment per machine: <code>grip apply laptop</code>.</dd>
+    <dt>Secrets, system packages</dt><dd><code>sops</code> or <code>age</code>, and your distribution. Gripsack needs no root.</dd>
   </dl>
   <p><a href="/outside.html">How to do each of these outside Gripsack</a></p>
 </section>
@@ -87,7 +98,7 @@
 {{/released}}
   <figure class="code install"><pre tabindex="0" role="region" aria-label="Install command"><code>curl -fsSL https://gripsack.dev/install.sh | sh</code></pre></figure>
 {{#development}}
-  <p>Today it installs {{released}}, the last release configured with <code>gripsack.ts</code>. That release does not read the <code>gripsack.toml</code> described on this site, and 0.7 will not read its state: 0.7 is a fresh start. <a href="{{repo}}/issues/455">Scope and progress of 0.7</a> · <a href="{{repo}}/releases">Releases</a></p>
+  <p>Today it installs {{released}}, the last release configured with <code>gripsack.ts</code>. That release does not read the <code>gripsack.toml</code> described on this site, and 0.7 will not read its state: 0.7 is a fresh start, and the last release that breaks anything. <a href="{{tracking}}">Plan and progress of 0.7</a> · <a href="{{rfc}}">The design, in full</a> · <a href="{{repo}}/releases">Releases</a></p>
 {{/development}}
 {{#released}}
   <p><a href="/start.html">Get started</a> · <a href="{{repo}}/releases/tag/core-v{{released}}">Release {{released}} and checksums</a> · <a href="{{wiki}}/Changelog">Changelog</a></p>
