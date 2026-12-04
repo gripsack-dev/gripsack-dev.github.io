@@ -1,0 +1,9 @@
+[packages.just]
+source = "github_release"
+repo = "casey/just"
+asset = "just-{version}-x86_64-unknown-linux-musl.tar.gz"
+commands = { just = "just" }
+
+[environments.dev]
+packages = ["python", "just"]
+target = "linux"

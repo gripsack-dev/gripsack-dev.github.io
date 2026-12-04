@@ -1,0 +1,60 @@
+schema_version = 1
+
+[workspace]
+name = "home"
+
+[targets.linux]
+os = "linux"
+arch = "x86_64"
+
+[requirements.glibc]
+libc = { family = "glibc", version = "2.28" }
+linux = "4.18"
+
+[package_defaults]
+target = "linux"
+layout = "relocatable"
+
+# A tool from a GitHub release. gripsack.lock owns the exact version.
+[packages.ripgrep]
+source = "github_release"
+repo = "BurntSushi/ripgrep"
+asset = "ripgrep-{version}-x86_64-unknown-linux-musl.tar.gz"
+archive_root = "single_directory"
+commands = { rg = "rg" }
+
+# One coherent Conda solve, locked as a whole.
+[packages.python]
+source = "conda_environment"
+channels = ["conda-forge"]
+requirements = "glibc"
+layout = "prefix_materialized"
+packages = { python = "3.13.*", pytest = "*", ruff = "*" }
+commands = { python = "bin/python", pytest = "bin/pytest", ruff = "bin/ruff" }
+
+# A named environment for one command or one shell.
+[environments.dev]
+packages = ["python"]
+target = "linux"
+env = { PYTHONDONTWRITEBYTECODE = "1" }
+
+# What lands in your home directory, and how it is owned.
+[profiles.home.command_links]
+directory = "~/.local/bin"
+packages = ["ripgrep"]
+
+[[profiles.home.files]]
+source = { kind = "repo_tree", path = "config/nvim" }
+destination = "~/.config/nvim"
+ownership = "symlink"
+
+[[profiles.home.files]]
+source = { kind = "repo_file", path = "config/git/config" }
+destination = "~/.config/git/config"
+ownership = "tracked_copy"
+
+[[profiles.home.files]]
+source = { kind = "repo_file", path = "shell/bashrc.sh" }
+destination = "~/.bashrc"
+ownership = "managed_block"
+marker = "gripsack-shell"
