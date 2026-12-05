@@ -266,7 +266,7 @@ grip run -- just verify
 
 `grip plan --check` checks the managed files: it exits 1 if another apply would have work to do. `just verify` tests the result as a consumer sees it; add import or version checks there. A failed recipe makes `grip run` exit non-zero. For a named environment, pair `grip apply work` with `grip run -e work -- just verify`.
 
-To find out who owns a destination in 1.0, use `grip status "$HOME/.config/nvim/init.lua"` instead of the old `grip why-owns`. The 1.0.0-rc.1 binary does not yet implement `status`.
+To find out who owns a destination in 1.0, use `grip status "$HOME/.config/nvim/init.lua"` instead of the old `grip why-owns`.
 
 ## Home settings
 
