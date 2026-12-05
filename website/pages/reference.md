@@ -4,7 +4,7 @@ Every table and key of `gripsack.toml`, the shape of `gripsack.lock`, and every 
 
 ## The file
 
-A directory with a `gripsack.toml` is a workspace. `gripsack.lock` beside it records the exact versions and hashes. Commit both.
+A directory with a `gripsack.toml` is a workspace. `gripsack.lock` beside it records the pins for remote tools and the declarations for live local tools. Commit both.
 
 All tables are optional, and an empty file is valid. The file is data: there are no includes, conditions, loops, variables or templates, and reading it never runs anything. Unknown keys, duplicate keys and references to something undeclared are errors, reported with a code, the line and column, and what to do.
 
@@ -46,13 +46,15 @@ A tool is a name and a source. The short form is one string; the table form adds
 | `"conda:PACKAGE[@VERSION]"` | `conda` | Every archive of the solve, by URL and SHA-256 | The newest solve |
 | `"git:URL[@REF]"` | `git` | Commit and tree digest | The head of the branch or tag. A full commit never moves |
 | `"url:https://…"` | `url` | SHA-256 and tree digest | The same location, read again |
-| `"path:DIR"` | `path` | SHA-256 and tree digest | The same directory, read again |
+| `"path:DIR"` | `path` | No content pin: `DIR` is a live workspace directory | Nothing to move; edits are already visible |
+
+A `path:` tool exposes only the commands its `bin` names. They run directly from the workspace. The lock records neither `sha256` nor `tree` for this source: editing a file in `DIR` does not make `grip lock --check` report drift, and `grip sync` does not restore the old bytes.
 
 | Key of the table form | Meaning | When absent |
 |---|---|---|
 | `version` | Limits what the lock may hold. `"14"` matches `14.1.1` and `v14.1.1`. Conda also takes `">=3.12,<3.14"` | Any version |
 | `asset` | GitHub: the release file, as an exact name or a glob. It must match exactly one | [Chosen for you](#choosing-a-release-file) |
-| `bin` | Commands to expose: names, or `{ name = "path" }` for an alias. `[]` exposes none | Found in the tool |
+| `bin` | Commands to expose: names, or `{ name = "path" }` for an alias. `[]` exposes none | None for `git:` and `path:`; otherwise found in the tool |
 | `with` | Conda: further match specifications, solved into the same prefix | None |
 | `channels` | Conda: channels in priority order | `["conda-forge"]` |
 | `host` | GitHub: a GitHub Enterprise Server, as a bare host name such as `"ghe.corp.example"`. Never a token: see [the network](#the-network) | github.com |
@@ -244,6 +246,8 @@ The first line of the script says where the interpreter comes from: `env` means 
 
 A hook runs when it is due: it is new, its script, variables or tools changed, or it has not yet succeeded. Every apply and every rollback ends by running the hooks that are due, in name order, after the new generation is current, and so does an interrupted apply that the next command finishes. The first apply to a home, and an apply that repairs destinations, runs every hook. A failing hook is reported (`E0505`), does not undo the generation, and runs again at the next apply until it succeeds. So write a hook so that running it twice is harmless.
 
+If a hook variable names a `path:` tool, it points into the live workspace directory. Editing a file there does not by itself make the hook run again. The next time the hook runs, it sees the edited file.
+
 A hook sees `HOME`, the environment's commands on `PATH` before `/usr/bin:/bin`, the variables of `[env]` and its own.
 
 ## Home settings
@@ -264,7 +268,7 @@ Download, archive and concurrency limits are not in the file, because a cloned p
 {{toml dotfiles/gripsack.lock}}
 
 - **One block per tool, sorted by name**, so a merge conflict stays local. There are no timestamps, host names or absolute paths.
-- **Everything needed is in the file.** With the lock and its URLs, any machine reproduces the same trees and verifies them by digest. No service is asked what the latest version is.
+- **Remote tools are pinned.** The lock records what to fetch and verify without asking what the latest version is. A `path:` tool is the exception: each machine uses the files in its own workspace.
 - **`spec`** is a digest of the tool's line in `gripsack.toml`. A tool that is new, or whose line changed, is resolved again. No other pin moves.
 - **`inferred`** lists the facts Gripsack worked out, as opposed to the ones you wrote.
 - **One lock for every machine.** It holds every tool of the file, in every environment, and names no environment and no machine. Moving a tool between [layers](#layers) changes no byte of it, and each machine fetches only the tools of the environment it uses. [Mirrors](#mirrors) never enter it.
