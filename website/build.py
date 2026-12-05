@@ -16,7 +16,7 @@ core-v1.0.0 tag and those notices disappear.
 
 Where things live:
   pages/index.html   landing page body
-  pages/*.md         start, reference, outside, candidate, 404
+  pages/*.md         start, reference, outside, 404
   examples/          every TOML example and companion file shown on the site
   assets/            site.css, icon.svg (favicon, and inlined as the header mark so it
                      takes the theme's colours), og.png (rendered from og.svg)
@@ -72,14 +72,12 @@ DESCRIPTION = ("One line per tool in gripsack.toml, every byte pinned in gripsac
                "tools and files to your home directory, with generations and rollback. Linux and WSL2.")
 TRACKING = f"{REPO}/issues/470"
 
-# slug -> (source, navigation label). The first four are the whole site; candidate.md is the
-# page of the release candidate, while 1.0.0 is not released.
+# slug -> (source, navigation label). The first four are the whole site.
 PAGES = {
     "index": ("pages/index.html", ""),
     "start": ("pages/start.md", "Get started"),
     "reference": ("pages/reference.md", "Reference"),
     "outside": ("pages/outside.md", "Outside Gripsack"),
-    "candidate": ("pages/candidate.md", "Try 1.0 rc.1"),
     "404": ("pages/404.md", ""),
 }
 LANGUAGES = {".toml": "toml", ".lock": "toml", ".sh": "bash", ".bash": "bash", ".bashrc": "bash",
