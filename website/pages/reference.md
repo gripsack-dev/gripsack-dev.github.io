@@ -244,7 +244,15 @@ The first line of the script says where the interpreter comes from: `env` means 
 
 A hook runs when it is due: it is new, its script, variables or tools changed, or it has not yet succeeded. Every apply and every rollback ends by running the hooks that are due, in name order, after the new generation is current, and so does an interrupted apply that the next command finishes. The first apply to a home, and an apply that repairs destinations, runs every hook. A failing hook is reported (`E0505`), does not undo the generation, and runs again at the next apply until it succeeds. So write a hook so that running it twice is harmless.
 
-A hook sees `HOME`, the environment's commands on `PATH` before `/usr/bin:/bin`, the variables of `[env]` and its own.
+A hook starts in the home directory. Its `PATH` is `$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin`, not the `PATH` of the shell that started `grip`.
+
+Besides `HOME` and `GRIP_ENV`, a hook gets these caller variables if set:
+
+- `USER`, `LOGNAME`, `LANG`, `LC_*` (with a nonempty suffix of ASCII letters, digits or underscores), `TERM` and `SSH_AUTH_SOCK`;
+- `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` and their lower-case spellings;
+- `SSL_CERT_FILE` and `SSL_CERT_DIR`.
+
+The applied environment's `[env]` overrides those values, and the hook's own `env` wins last. Other caller variables, including GitHub tokens, are not passed through. Only apply hooks you trust with your agent socket and any credentials in a proxy URL. These caller values aren't saved with the generation: replacing a socket or changing a proxy does not make a successful hook due.
 
 ## Home settings
 
@@ -383,8 +391,8 @@ Gripsack reads these variables from its own environment when a command starts, a
 |---|---|
 | `GH_TOKEN`, else `GITHUB_TOKEN` | Requests to `https://api.github.com/`. Anonymous requests are limited to 60 per hour, so set one if you track more than a few releases |
 | `GH_ENTERPRISE_TOKEN`, else `GITHUB_ENTERPRISE_TOKEN`, with `GH_HOST` | Requests to the API of the host `GH_HOST` names, for tools with that [`host`](#tools). A tool on another host gets no token |
-| `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, in either case | Every request, `git` and the Conda helper. A proxy is an `http://` URL, with a user and a password if it asks for them. A `socks` proxy is refused |
-| `SSL_CERT_FILE`, `SSL_CERT_DIR` | The same three, in place of the system's trust store. A proxy that re-signs TLS works when its certificate authority is in one of them, or in the system's store |
+| `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` and their lower-case spellings | Every request, `git`, the Conda helper and [hooks](#hooks). Gripsack accepts an `http://` proxy URL, with a user and a password if it asks for them. A `socks` proxy is refused |
+| `SSL_CERT_FILE`, `SSL_CERT_DIR` | Gripsack, `git` and the Conda helper use these in place of the system's trust store. Hooks receive them under the same names. A proxy that re-signs TLS works when its certificate authority is in one of them, or in the system's store |
 
 - **A token goes only to its own API**, over `https`. It never reaches a release file's host, a redirect target, a mirror, a Conda channel, a `url:` or `git:` source, `git`, the Conda helper or a hook, and it is in no file and no message.
 - **When a private GitHub refuses a request**, the error says whether a token was sent, from which variable, and what to set: `no token was sent: GH_HOST is unset; set GH_HOST=ghe.corp.example and GH_ENTERPRISE_TOKEN`.
