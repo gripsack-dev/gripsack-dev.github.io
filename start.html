@@ -42,10 +42,10 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="brand" href="/"><svg class="mark" width="32" height="32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path class="grip" d="M20 24V14a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v10" fill="none" stroke="#b9773f" stroke-width="6"/><path class="sides" d="M20 24H8v32h12M44 24h12v32H44" fill="none" stroke="#2a9d78" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect class="clasp" x="26" y="34" width="12" height="12" rx="3" fill="#b9773f"/></svg><span>gripsack</span></a>
-  <nav aria-label="Site"><a href="/start.html" aria-current=page>Get started</a><a href="/reference.html">Reference</a><a href="/outside.html">Outside Gripsack</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
+  <nav aria-label="Site"><a href="/start.html" aria-current=page>Get started</a><a href="/reference.html">Reference</a><a href="/outside.html">Outside Gripsack</a><a href="/candidate.html">Try 1.0 rc.1</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
   <div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="false" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z"/></svg></button><button type="button" data-theme-set="system" aria-pressed="false" aria-label="System theme" title="System theme"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M6 13.5h4M8 11v2.5"/></svg></button></div>
 </header>
-<p class="notice"><strong>Gripsack 1.0 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
+<p class="notice"><strong>Gripsack 1.0 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="/candidate.html">Try the release candidate</a> · <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
 <div class="doc">
 <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#install">Install</a></li><li><a href="#make-a-home">Make a home</a></li><li><a href="#add-tools">Add tools</a></li><li><a href="#bring-your-dotfiles">Bring your dotfiles</a></li><li><a href="#plan-then-apply">Plan, then apply</a></li><li><a href="#change-something-and-go-back">Change something, and go back</a></li><li><a href="#files-that-are-already-there">Files that are already there</a></li><li><a href="#a-project">A project</a></li><li><a href="#update">Update</a></li><li><a href="#several-machines">Several machines</a></li><li><a href="#where-next">Where next</a></li></ul></nav>
 <main id="main" class="prose">
@@ -53,6 +53,7 @@
 <p>One walk from nothing to a home directory you can roll back, a project anyone can reproduce and one repository for all your machines. Gripsack runs on Linux x86_64 and in WSL2.</p>
 <h2 id="install">Install</h2>
 <p>Gripsack 1.0.0 is not released yet, so this page describes how it will work. The installer below currently installs 0.63.0, which is configured with <code>gripsack.ts</code> and does not read <code>gripsack.toml</code>. Terminal output on this page is illustrative: it follows the <a href="https://github.com/gripsack-dev/gripsack/pull/491">accepted design</a>, and versions, file names and wording will differ.</p>
+<p>To run 1.0 today, install the release candidate by hand: <a href="/candidate.html">Try 1.0 rc.1</a>. It promises nothing, so use it with a scratch <code>GRIPSACK_HOME</code> and do not commit its lock.</p>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">curl<span class="w"> </span>-fsSL<span class="w"> </span>https://gripsack.dev/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
 grip<span class="w"> </span>--version</code></pre></figure>
 <p>The script downloads the latest release, checks it against the published SHA-256 and puts <code>grip</code> in <code>~/.local/bin</code>. Set <code>GRIPSACK_BIN</code> to use another directory, or name a release with <code>sh -s -- --version X.Y.Z</code>. Releases are not signed: the checksum detects a corrupt download, not a replaced one.</p>
@@ -168,6 +169,7 @@ grip<span class="w"> </span>--version</code></pre></figure>
 <span class="go">  + EDITOR</span>
 
 <span class="go">8 destinations to add, none to change or remove, none refused.</span></code></pre></figure>
+<p><code>grip plan --check</code> asks the same question for a script: it exits 1 unless an apply would do nothing.</p>
 <p><code>grip apply</code> makes exactly that change:</p>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Terminal session"><code class="language-console"><span class="gp">$ </span>grip<span class="w"> </span>apply
 <span class="go">    <b>Fetching</b> ripgrep 14.1.1, nvim v0.11.5, python 3.13.1</span>
@@ -200,6 +202,7 @@ grip<span class="w"> </span>--version</code></pre></figure>
 <span class="go">   <b>Converged</b> nothing to write</span></code></pre></figure>
 <p>Every linked file and every command switches at the same moment, and nothing is downloaded. <code>grip rollback 1</code> goes to a generation by number. Gripsack keeps the last five generations (<code>[home] keep_generations</code> changes that), and <code>grip gc</code> deletes what no kept generation needs.</p>
 <p>Rollback restores what Gripsack manages. It does not undo what a hook did or what a program you ran did.</p>
+<p><code>grip generations</code> and <code>grip gc</code> are not in <a href="/candidate.html">1.0 rc.1</a> yet; they come in a later candidate.</p>
 <h2 id="files-that-are-already-there">Files that are already there</h2>
 <p>Gripsack writes a destination only when nothing is there, when what is there is its own earlier work, or when it already has the same content. Anything else is yours, and the plan says so:</p>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Terminal session"><code class="language-console"><span class="gp">$ </span>grip<span class="w"> </span>plan
@@ -267,8 +270,8 @@ grip<span class="w"> </span>--version</code></pre></figure>
 <span class="k">[environments.work.env]</span><span class="w">             </span><span class="c1"># a layer: what the work machines add</span>
 <span class="n">HTTPS_PROXY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"http://proxy.corp.example:3128"</span>
 
-<span class="k">[environments.work.mirrors]</span><span class="w">         </span><span class="c1"># downloads come from the company mirror</span>
-<span class="s2">"https://github.com/"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://artifactory.corp.example/github/"</span>
+<span class="k">[environments.work.mirrors]</span><span class="w">         </span><span class="c1"># the same bytes, from inside the network</span>
+<span class="s2">"https://github.com/"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://mirror.corp.example/github/"</span>
 
 <span class="k">[environments.work.hooks]</span>
 <span class="n">secrets</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hooks/work-secrets.sh"</span><span class="w">   </span><span class="c1"># asks the vault; no secret is in the repository</span>
@@ -300,7 +303,7 @@ grip<span class="w"> </span>--version</code></pre></figure>
         │   └── rc.d
         │       └── 50-work.sh    the lines only work needs
         └── uv
-            └── uv.toml           the company's package index</code></pre></figure>
+            └── uv.toml           a corporate package index</code></pre></figure>
 <p>You name the machine's environment once. After that a plain <code>grip apply</code> stays on it:</p>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>apply<span class="w"> </span>work<span class="w">        </span><span class="c1"># the work laptop: the default, then work</span>
 grip<span class="w"> </span>apply<span class="w">             </span><span class="c1"># later, on that laptop: still work</span>
@@ -322,7 +325,7 @@ curl<span class="w"> </span>-fsSL<span class="w"> </span>https://gripsack.dev/in
 <p><code>--locked</code> takes every pin from the lock, <code>--yes</code> makes the clone your home, and <code>--take-over</code> replaces the files the machine came with, keeping each one for a rollback.</p>
 <ul>
 <li><strong>One lock.</strong> <code>gripsack.lock</code> pins every tool of the file, so all machines get the same bytes, and each fetches only what its layers use.</li>
-<li><strong>Mirrors.</strong> A mirror changes where a download comes from, at fetch time only, for everything <code>grip</code> fetches on that machine. The lock keeps the upstream URL and the digest, so a mirror can never change what you get. Tools with a registry of their own (uv, pip, npm, cargo) are pointed at the company's index by their own configuration, an ordinary dotfile such as <code>home.work/.config/uv/uv.toml</code>.</li>
+<li><strong>Mirrors.</strong> A mirror changes where a download comes from, at fetch time only. The mirrors of the environment you applied serve everything <code>grip</code> fetches on that machine, projects included. The lock keeps the upstream URL and the digest, so a mirror can never change what you get. Tools with a registry of their own (uv, pip, npm, cargo) are pointed at a corporate index by their own configuration, an ordinary dotfile such as <code>home.work/.config/uv/uv.toml</code>.</li>
 <li><strong>Secrets</strong> stay outside. The <code>secrets</code> hook above asks <code>age</code>, <code>sops</code>, <code>pass</code> or a vault and writes the file itself.</li>
 </ul>
 <p>The <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines">Multiple machines</a> guide on the wiki covers each of these in full, with corporate networks and machines that are rebuilt every week.</p>

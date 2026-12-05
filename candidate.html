@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try the 1.0 release candidate · Gripsack</title>
+<meta name="description" content="One line per tool in gripsack.toml, every byte pinned in gripsack.lock. In a repository, grip shell opens a shell with the project's tools. In your dotfiles, grip apply deploys tools and files to your home directory, with generations and rollback. Linux and WSL2.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Try the 1.0 release candidate · Gripsack">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gripsack.dev/candidate.html">
+<meta property="og:site_name" content="Gripsack">
+<meta property="og:description" content="One line per tool in gripsack.toml, every byte pinned in gripsack.lock. In a repository, grip shell opens a shell with the project's tools. In your dotfiles, grip apply deploys tools and files to your home directory, with generations and rollback. Linux and WSL2.">
+<meta property="og:image" content="https://gripsack.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Gripsack: your tools, environments and dotfiles in one TOML file.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://gripsack.dev/candidate.html">
+<link rel="icon" href="/assets/icon.svg?v=afca783d" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css?v=b3b8f8ad">
+<script>
+(function (d, root) {
+  function show(theme) {
+    root.dataset.theme = theme;
+    d.querySelectorAll("[data-theme-set]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.themeSet === theme); });
+  }
+  var stored; try { stored = localStorage.getItem("theme"); } catch (e) {}
+  show(stored === "light" || stored === "dark" ? stored : "system");
+  d.addEventListener("DOMContentLoaded", function () { show(root.dataset.theme); });
+  d.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-theme-set]");
+    if (!button) return;
+    var theme = button.dataset.themeSet;
+    show(theme);
+    try { theme === "system" ? localStorage.removeItem("theme") : localStorage.setItem("theme", theme); } catch (e) {}
+  });
+})(document, document.documentElement);
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/"><svg class="mark" width="32" height="32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path class="grip" d="M20 24V14a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v10" fill="none" stroke="#b9773f" stroke-width="6"/><path class="sides" d="M20 24H8v32h12M44 24h12v32H44" fill="none" stroke="#2a9d78" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect class="clasp" x="26" y="34" width="12" height="12" rx="3" fill="#b9773f"/></svg><span>gripsack</span></a>
+  <nav aria-label="Site"><a href="/start.html">Get started</a><a href="/reference.html">Reference</a><a href="/outside.html">Outside Gripsack</a><a href="/candidate.html" aria-current=page>Try 1.0 rc.1</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
+  <div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="false" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z"/></svg></button><button type="button" data-theme-set="system" aria-pressed="false" aria-label="System theme" title="System theme"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M6 13.5h4M8 11v2.5"/></svg></button></div>
+</header>
+<p class="notice"><strong>Gripsack 1.0 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="/candidate.html">Try the release candidate</a> · <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
+<div class="doc">
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#what-a-candidate-promises">What a candidate promises</a></li><li><a href="#install-by-hand">Install by hand</a></li><li><a href="#what-rc1-does">What rc.1 does</a></li><li><a href="#tell-us-what-you-found">Tell us what you found</a></li></ul></nav>
+<main id="main" class="prose">
+<h1 id="try-the-10-release-candidate">Try the 1.0 release candidate</h1>
+<p>Gripsack 1.0.0-rc.1 is a release candidate: a build of 1.0 published so you can run it on a real workspace before the formats freeze. It is not the release, and the <a href="/start.html#install">install command</a> does not give it to you.</p>
+<h2 id="what-a-candidate-promises">What a candidate promises</h2>
+<p>Nothing. It exists to find what must still change, so:</p>
+<ul>
+<li><strong>1.0.0 may refuse or misread what it writes</strong>: its <code>gripsack.lock</code> and its state directory. The formats freeze at the 1.0.0 tag, not at a candidate.</li>
+<li><strong>Run it with a scratch <code>GRIPSACK_HOME</code></strong>, so its store and generations never mix with real ones.</li>
+<li><strong>Do not commit the <code>gripsack.lock</code> it writes.</strong> Work on a copy of your workspace, or put the lock back with <code>git restore gripsack.lock</code> when you are done.</li>
+<li><strong><code>apply</code> and <code>rollback</code> change your real home directory.</strong> A scratch <code>GRIPSACK_HOME</code> moves Gripsack's own state, not <code>~</code>. Try them in a throwaway account, a container or a virtual machine.</li>
+</ul>
+<p><code>curl … install.sh | sh</code> and <code>grip self-update</code> follow the latest release, which is 0.63.0, and never offer a candidate. Gripsack 1.0 reads <code>gripsack.toml</code> and nothing of earlier releases: no <code>gripsack.ts</code>, no 0.x lock or state.</p>
+<h2 id="install-by-hand">Install by hand</h2>
+<p>Linux x86_64, WSL2 included. Download the archive, check it and unpack it:</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh"><span class="nv">v</span><span class="o">=</span><span class="m">1</span>.0.0-rc.1
+<span class="nv">base</span><span class="o">=</span>https://github.com/gripsack-dev/gripsack/releases/download/core-v<span class="nv">$v</span>
+<span class="nv">name</span><span class="o">=</span>gripsack-<span class="nv">$v</span>-x86_64-unknown-linux-musl
+curl<span class="w"> </span>-fL<span class="w"> </span>-O<span class="w"> </span><span class="s2">"</span><span class="nv">$base</span><span class="s2">/</span><span class="nv">$name</span><span class="s2">.tar.gz"</span><span class="w"> </span>-O<span class="w"> </span><span class="s2">"</span><span class="nv">$base</span><span class="s2">/</span><span class="nv">$name</span><span class="s2">.tar.gz.sha256"</span>
+sha256sum<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span><span class="nv">$name</span><span class="s2">.tar.gz.sha256"</span>
+tar<span class="w"> </span>-xzf<span class="w"> </span><span class="s2">"</span><span class="nv">$name</span><span class="s2">.tar.gz"</span>
+./<span class="nv">$name</span>/grip<span class="w"> </span>--version<span class="w">      </span><span class="c1"># grip 1.0.0-rc.1</span></code></pre></figure>
+<p>Keep it in a directory of its own, and not on your <code>PATH</code> ahead of an installed <code>grip</code>. Then give it a scratch state directory and start with the commands that change nothing in your home directory:</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh"><span class="nv">grip</span><span class="o">=</span><span class="nv">$PWD</span>/<span class="nv">$name</span>/grip
+<span class="nb">export</span><span class="w"> </span><span class="nv">GRIPSACK_HOME</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="k">)</span>
+<span class="nb">cd</span><span class="w"> </span>~/src/copy-of-your-workspace
+<span class="nv">$grip</span><span class="w"> </span>check<span class="w">             </span><span class="c1"># every mistake in the file and the lock, offline</span>
+<span class="nv">$grip</span><span class="w"> </span>lock<span class="w">              </span><span class="c1"># writes gripsack.lock: do not commit it</span>
+<span class="nv">$grip</span><span class="w"> </span>plan<span class="w">              </span><span class="c1"># what apply would change in your home directory</span></code></pre></figure>
+<p>The assets are not signed: the checksum detects a corrupt download, not a replaced one. They are on the <a href="https://github.com/gripsack-dev/gripsack/releases/tag/core-v1.0.0-rc.1">release page</a>.</p>
+<h2 id="what-rc1-does">What rc.1 does</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>In rc.1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>grip init</code>, <code>check</code>, <code>lock</code>, <code>update</code></td>
+<td>Yes. <code>check --json</code> too</td>
+</tr>
+<tr>
+<td><code>grip sync</code>, <code>run</code>, <code>shell</code></td>
+<td>Yes, with <code>GRIPSACK_SHELL</code> and <code>GRIPSACK_ROOT</code> for <a href="/reference.html#environments">your prompt</a></td>
+</tr>
+<tr>
+<td><code>grip plan</code>, <code>apply</code>, <code>rollback</code></td>
+<td>Yes, as generations. <code>plan --check</code> exits 1 unless an apply would do nothing</td>
+</tr>
+<tr>
+<td><code>grip self-update</code></td>
+<td>Yes. It offers releases only, never a candidate</td>
+</tr>
+<tr>
+<td><code>grip generations</code>, <code>status</code>, <code>gc</code>, <code>doctor</code></td>
+<td>Not yet. They answer <code>E0701</code> and come in a later candidate</td>
+</tr>
+<tr>
+<td><code>grip add</code>, <code>remove</code>, <code>adopt</code>, <code>env</code>, <code>hook</code></td>
+<td>Reserved for 1.1 and 1.2. They answer <code>E0701</code> with the release that brings them</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Tools.</strong> <code>github:</code>, <code>url:</code>, <code>git:</code>, <code>path:</code> and <code>conda:</code> tools lock, fetch and run. A Conda tool is solved by the Conda helper, which is fetched on first use from this candidate's own release and checked against its digest.</li>
+<li><strong>Hooks</strong> run after an apply, with the interpreter their <a href="/reference.html#hooks">first line</a> names.</li>
+<li><strong>Shared and private state.</strong> Deployed links resolve for other users; copies, blocks and displaced files stay yours. See <a href="/reference.html#state">State</a>.</li>
+<li><strong>The network.</strong> Tokens, <code>HTTPS_PROXY</code> and <code>SSL_CERT_FILE</code> work as the <a href="/reference.html#the-network">reference</a> says, also for GitHub Enterprise.</li>
+<li><strong>Not in rc.1.</strong> <a href="/reference.html#mirrors">Mirrors</a> are read and checked, but downloads do not go through them yet. <code>grip check</code> does not yet report a lock that exceeds a stated glibc (<code>E0224</code>). Both come in the next candidate.</li>
+</ul>
+<h2 id="tell-us-what-you-found">Tell us what you found</h2>
+<p>Report what breaks, what surprised you and what you would change in the file or the lock on <a href="https://github.com/gripsack-dev/gripsack/issues/485">gripsack#485</a>, the issue that gates 1.0.0. A new issue is fine too. That is what this candidate is for.</p>
+<p>The <a href="https://github.com/gripsack-dev/gripsack/blob/release/1.0.0/CHANGELOG.md">changelog</a> lists everything rc.1 changes.</p>
+</main>
+</div>
+<footer class="foot">
+  <nav aria-label="On the wiki">
+    <span>On the wiki</span>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Changelog">Changelog</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/FAQ">FAQ</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines">Multiple machines</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Validating-configs">Validating configs</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Migrating-to-1.0">Coming from 0.6x</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">Operations</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
+    <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
+  </nav>
+  <p>Gripsack 1.0 (in development) · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+</footer>
+</body>
+</html>

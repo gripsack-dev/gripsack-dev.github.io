@@ -42,12 +42,12 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="brand" href="/"><svg class="mark" width="32" height="32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path class="grip" d="M20 24V14a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v10" fill="none" stroke="#b9773f" stroke-width="6"/><path class="sides" d="M20 24H8v32h12M44 24h12v32H44" fill="none" stroke="#2a9d78" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect class="clasp" x="26" y="34" width="12" height="12" rx="3" fill="#b9773f"/></svg><span>gripsack</span></a>
-  <nav aria-label="Site"><a href="/start.html">Get started</a><a href="/reference.html" aria-current=page>Reference</a><a href="/outside.html">Outside Gripsack</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
+  <nav aria-label="Site"><a href="/start.html">Get started</a><a href="/reference.html" aria-current=page>Reference</a><a href="/outside.html">Outside Gripsack</a><a href="/candidate.html">Try 1.0 rc.1</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
   <div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="false" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z"/></svg></button><button type="button" data-theme-set="system" aria-pressed="false" aria-label="System theme" title="System theme"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M6 13.5h4M8 11v2.5"/></svg></button></div>
 </header>
-<p class="notice"><strong>Gripsack 1.0 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
+<p class="notice"><strong>Gripsack 1.0 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="/candidate.html">Try the release candidate</a> · <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
 <div class="doc">
-<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-file">The file</a></li><li><a href="#project-and-home">Project and home</a></li><li><a href="#tools">Tools</a></li><li><a href="#choosing-a-release-file">Choosing a release file</a></li><li><a href="#variables">Variables</a></li><li><a href="#environments">Environments</a></li><li><a href="#layers">Layers</a></li><li><a href="#files">Files</a></li><li><a href="#hooks">Hooks</a></li><li><a href="#home-settings">Home settings</a></li><li><a href="#the-lock">The lock</a></li><li><a href="#commands">Commands</a></li><li><a href="#how-apply-works">How apply works</a></li><li><a href="#state">State</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-file">The file</a></li><li><a href="#project-and-home">Project and home</a></li><li><a href="#tools">Tools</a></li><li><a href="#choosing-a-release-file">Choosing a release file</a></li><li><a href="#variables">Variables</a></li><li><a href="#environments">Environments</a></li><li><a href="#layers">Layers</a></li><li><a href="#files">Files</a></li><li><a href="#hooks">Hooks</a></li><li><a href="#home-settings">Home settings</a></li><li><a href="#the-lock">The lock</a></li><li><a href="#commands">Commands</a></li><li><a href="#how-apply-works">How apply works</a></li><li><a href="#state">State</a></li><li><a href="#the-network">The network</a></li></ul></nav>
 <main id="main" class="prose">
 <h1 id="reference">Reference</h1>
 <p>Every table and key of <code>gripsack.toml</code>, the shape of <code>gripsack.lock</code>, and every <code>grip</code> command. The examples on this page are cut from one file.</p>
@@ -92,7 +92,7 @@
 </tr>
 <tr>
 <td><a href="#choosing-a-release-file"><code>[defaults]</code></a></td>
-<td><code>libc</code>, the preferred kind of release file for the whole file</td>
+<td><code>libc</code>, the preferred kind of release file, and <code>glibc</code>, the glibc the lock is made for</td>
 </tr>
 </tbody>
 </table></div>
@@ -224,13 +224,20 @@
 <td><code>["conda-forge"]</code></td>
 </tr>
 <tr>
+<td><code>host</code></td>
+<td>GitHub: a GitHub Enterprise Server, as a bare host name such as <code>"ghe.corp.example"</code>. Never a token: see <a href="#the-network">the network</a></td>
+<td>github.com</td>
+</tr>
+<tr>
 <td><code>glibc</code></td>
-<td>Conda: solve as if the machine had this glibc, for a lock shared with older machines</td>
-<td>The glibc of the machine that locks</td>
+<td>The glibc the tool is locked for, for a lock shared with older machines. A Conda tool is solved for it; a GitHub or URL download that needs more is refused (<code>E0224</code>). Not for <code>git:</code> and <code>path:</code></td>
+<td><code>[defaults] glibc</code>, else the glibc of the machine that locks</td>
 </tr>
 </tbody>
 </table></div>
-<p>A Conda tool is one solve and one prefix. Libraries that must import each other go in one tool's <code>with</code>. Two Conda tools are isolated from each other, as two <code>pipx</code> installs are. Package install scripts are never run.</p>
+<p>A Conda tool is one solve and one prefix. Libraries that must import each other go in one tool's <code>with</code>. Two Conda tools are isolated from each other, as two <code>pipx</code> installs are.</p>
+<p>Locking solves a Conda tool with the Conda helper, a small program that only solves and downloads. It is not installed with <code>grip</code>: the first solve fetches the helper of your <code>grip</code> release, through the <a href="#mirrors">mirrors</a>, and checks it against the digest <code>grip</code> pins. <code>GRIPSACK_CONDA_HELPER</code> names one you placed yourself. Gripsack checks every package against the lock, keeps each once in the store and builds the tool's prefix from them by hard link, so two tools that share a package share its files.</p>
+<p>Package scripts are never run: not the activation scripts, not the post-link scripts. Locking names the packages that carry one (<code>W0308</code>). <code>CONDA_PREFIX</code> is not set, so a tool that needs a variable gets it from <code>[env]</code>.</p>
 <h3 id="what-gripsack-finds-out">What Gripsack finds out</h3>
 <p>These facts are worked out when a tool is locked, written to the lock, and never worked out again.</p>
 <div class="table"><table>
@@ -273,7 +280,9 @@
 <li><strong>The built-in order</strong> described above.</li>
 </ol>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[defaults]</span>
-<span class="n">libc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gnu"</span></code></pre></figure>
+<span class="n">libc</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"gnu"</span><span class="w">                                </span><span class="c1"># prefer glibc builds</span>
+<span class="n">glibc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"2.28"</span><span class="w">                               </span><span class="c1"># lock for machines this old</span></code></pre></figure>
+<p><code>[defaults] glibc</code> is the glibc the lock is made for, whichever machine locks it, so a laptop can lock for an older server. A tool's own <code>glibc</code> overrides it. A release file that needs a newer glibc is refused when it is locked (<code>E0224</code>), and <code>grip check</code> reports, offline, every locked tool that needs more than the glibc stated for it. Lowering the value therefore names every tool that has to change. Without it, the glibc of the machine that locks decides.</p>
 <p>If more than one file still remains, Gripsack refuses and asks. It never picks at random:</p>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Example"><code class="language-text">error[E0211]: 3 release assets of `fish` fit linux x86_64 and none is preferred
  --&gt; gripsack.toml:2:8
@@ -368,8 +377,8 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <span class="n">HTTPS_PROXY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"http://proxy.corp.example:3128"</span>
 
 <span class="k">[environments.work.mirrors]</span><span class="w">                 </span><span class="c1"># URL prefix = where to fetch it instead</span>
-<span class="s2">"https://github.com/"</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://artifactory.corp.example/github/"</span>
-<span class="s2">"https://conda.anaconda.org/"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://artifactory.corp.example/conda/"</span>
+<span class="s2">"https://github.com/"</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://mirror.corp.example/github/"</span>
+<span class="s2">"https://conda.anaconda.org/"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://mirror.corp.example/conda/"</span>
 
 <span class="k">[environments.wsl.files]</span><span class="w">                    </span><span class="c1"># a layer for machines with a Windows side</span>
 <span class="s2">"/mnt/c/Users/me/.wezterm.lua"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">copy</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"windows/wezterm.lua"</span><span class="w"> </span><span class="p">}</span>
@@ -449,7 +458,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <tbody>
 <tr>
 <td>What is rewritten</td>
-<td>Every URL requested to lock or to fetch a tool: release lists and files, redirect targets, Conda channels and packages, <code>git:</code> and <code>url:</code> sources. Not <code>grip self-update</code></td>
+<td>Every URL requested to lock or to fetch a tool: release lists and files, redirect targets, Conda channels and packages, the Conda helper, <code>git:</code> and <code>url:</code> sources. Not <code>grip self-update</code></td>
 </tr>
 <tr>
 <td>Which rule</td>
@@ -457,11 +466,11 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 <tr>
 <td>Which rules</td>
-<td>Those of the environment applied to the home, for every fetch on the machine, projects included. A project's file holds none</td>
+<td>Those of the home's current generation, for every fetch on the machine, projects included. <code>grip apply</code> uses those of the environment it applies. A project's file holds none: the machine's owner chooses the route, not a clone</td>
 </tr>
 <tr>
 <td>What is checked</td>
-<td>What the lock names. The digests are compared exactly as without a mirror, and there is no fallback to upstream</td>
+<td>What the lock names. The digests are compared exactly as without a mirror, and an error names the rule that routed the request (<code>E0301</code>, <code>E0302</code>, <code>E0305</code>). There is no fallback to upstream</td>
 </tr>
 <tr>
 <td>What is recorded</td>
@@ -469,8 +478,8 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 </tbody>
 </table></div>
-<p>A mirror changes where a download comes from, and never what you get. Lock where upstream is reachable, then use <code>--locked</code> behind the mirror; locking there works only if the mirror also serves the release lists and the channel index.</p>
-<p>Mirrors cover what Gripsack downloads. A tool with a registry of its own (uv, pip, npm, cargo) reads its own configuration, which is a dotfile like any other: <code>home.work/.config/uv/uv.toml</code>. <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines#mirrors-and-corporate-networks">Multiple machines</a> on the wiki shows a corporate setup.</p>
+<p>A mirror changes where a download comes from, and never what you get. Lock where upstream is reachable, then use <code>--locked</code> behind the mirror; locking there works only if the mirror also serves the release lists and the channel index. If the current generation cannot be read, a fetch fails (<code>E0509</code>) instead of going upstream without the rules. A mirror is an <code>https</code> prefix without credentials (<code>E0110</code>), and it never receives a token.</p>
+<p>Mirrors cover what Gripsack downloads. A tool with a registry of its own (uv, pip, npm, cargo) reads its own configuration, which is a dotfile like any other: <code>home.work/.config/uv/uv.toml</code>. <a href="https://github.com/gripsack-dev/gripsack/wiki/Multiple-machines#mirrors-and-corporate-networks">Multiple machines</a> on the wiki shows a corporate network, and <a href="#the-network">the network</a> lists the proxy, certificate and token variables.</p>
 <h2 id="files">Files</h2>
 <p>Home only. Every regular file under <code>home/</code> in the workspace is deployed as a link at the same path under <code>~</code>: <code>home/.config/nvim/init.lua</code> becomes <code>~/.config/nvim/init.lua</code> without a line in the file. Directories are created as needed and never owned. <code>[files]</code> holds only the exceptions:</p>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[files]</span><span class="w">                                     </span><span class="c1"># home/ covers every other destination</span>
@@ -547,8 +556,40 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 </tbody>
 </table></div>
-<p>The first line of the script picks the interpreter. <code>#!/bin/sh</code>, or no first line, runs the machine's <code>/bin/sh</code>. <code>#!/usr/bin/env NAME</code> runs the command <code>NAME</code> of the applied environment, or <code>bin/NAME</code> of the tool called <code>NAME</code>: above, the <code>bash</code> tool, which is not on your <code>PATH</code>.</p>
-<p>A hook runs after the new generation is current, when the hook is new or its script, variables or tools changed. Hooks run in name order. A hook sees <code>HOME</code>, the environment's commands on <code>PATH</code> before <code>/usr/bin:/bin</code>, the variables of <code>[env]</code> and its own. It may run again after an interruption, so write it so that running twice is harmless. A failing hook is reported and does not undo the generation.</p>
+<p>The first line of the script says where the interpreter comes from: <code>env</code> means the environment, an absolute path means the machine. The script is passed to the interpreter as an argument and need not be executable.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>First line</th>
+<th>Runs</th>
+<th>Refused</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>None</td>
+<td>The machine's <code>/bin/sh</code></td>
+<td>As <code>#!/bin/sh</code> below</td>
+</tr>
+<tr>
+<td><code>#!/usr/bin/env NAME</code>, one name and nothing after it</td>
+<td>The command <code>NAME</code> of the applied environment, else <code>bin/NAME</code> of the tool called <code>NAME</code>: above, the <code>bash</code> tool, which is not on your <code>PATH</code>. Your <code>PATH</code> is never searched</td>
+<td><code>E0125</code> when the environment has neither. <code>grip check</code> finds it for every environment, on any machine</td>
+</tr>
+<tr>
+<td><code>#!/ABSOLUTE/PATH</code>, optionally with one argument</td>
+<td>That program of the machine, such as <code>/bin/bash</code>. Your distribution updating it makes no hook run again</td>
+<td><code>E0513</code> from <code>plan</code> and <code>apply</code> when the machine has no executable file there, before a generation is written</td>
+</tr>
+<tr>
+<td>Anything else: a relative path, <code>env</code> with an option or a second word</td>
+<td></td>
+<td><code>E0125</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A hook runs when it is due: it is new, its script, variables or tools changed, or it has not yet succeeded. Every apply and every rollback ends by running the hooks that are due, in name order, after the new generation is current, and so does an interrupted apply that the next command finishes. The first apply to a home, and an apply that repairs destinations, runs every hook. A failing hook is reported (<code>E0505</code>), does not undo the generation, and runs again at the next apply until it succeeds. So write a hook so that running it twice is harmless.</p>
+<p>A hook sees <code>HOME</code>, the environment's commands on <code>PATH</code> before <code>/usr/bin:/bin</code>, the variables of <code>[env]</code> and its own.</p>
 <h2 id="home-settings">Home settings</h2>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[home]</span>
 <span class="n">keep_generations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">20</span>
@@ -713,8 +754,8 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <td>1.0.0</td>
 </tr>
 <tr>
-<td><code>grip plan [ENV]</code></td>
-<td>List the change an apply would make in your home directory. ENV is a name or <code>default</code></td>
+<td><code>grip plan [ENV] [--check]</code></td>
+<td>List the change an apply would make in your home directory. ENV is a name or <code>default</code>. With <code>--check</code>, exit 1 unless an apply would do nothing</td>
 <td>1.0.0</td>
 </tr>
 <tr>
@@ -809,6 +850,10 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <td>Answer confirmations, for scripts and CI</td>
 </tr>
 <tr>
+<td><code>--verbose</code></td>
+<td>Write progress to stderr also when it is not a terminal</td>
+</tr>
+<tr>
 <td><code>--json</code></td>
 <td>Machine-readable output. On <code>check</code> and <code>plan</code> in 1.0.0; on every reporting command from 1.3</td>
 </tr>
@@ -872,7 +917,11 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <tbody>
 <tr>
 <td><code>store/</code></td>
-<td>Immutable objects by SHA-256: tool trees, file contents, displaced files</td>
+<td>Immutable objects by SHA-256 that links resolve to: tool trees and the content of linked files</td>
+</tr>
+<tr>
+<td><code>private/</code></td>
+<td>Immutable objects that are yours alone: the content of copies and blocks, hook scripts, session files and displaced files</td>
 </tr>
 <tr>
 <td><code>generations/N/manifest</code></td>
@@ -901,7 +950,65 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tbody>
 </table></div>
 <p>Deleting the state directory loses the rollback history and the displaced files, and nothing else. Tools come back from the lock, files from the workspace. Do not delete parts of it by hand: <code>grip gc</code> reclaims space.</p>
-<p>Set <code>GITHUB_TOKEN</code> or <code>GH_TOKEN</code> if you track more than a few GitHub releases, because anonymous API requests are limited to 60 per hour. <code>HTTPS_PROXY</code>, <code>NO_PROXY</code> and <code>SSL_CERT_FILE</code> are honored, and a company mirror is a <a href="#mirrors"><code>mirrors</code></a> table. The <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">operations notes</a> cover logs, limits and recovery.</p>
+<h3 id="shared-and-private">Shared and private</h3>
+<p>Every link in your home directory resolves through the state directory, so another user who runs a deployed command (a service account, <code>sudo -u</code>, a container with another uid) must be able to pass through it. That is why there are two roots:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Root</th>
+<th>Holds</th>
+<th>Who reaches it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>store/</code></td>
+<td>What a link resolves to: tools and the content of <code>link</code> files. Only the lock and the workspace fill it</td>
+<td>Anyone who can reach the state directory. Its directories can be passed through by name and never listed (<code>0711</code>)</td>
+</tr>
+<tr>
+<td><code>private/</code></td>
+<td>Everything else: copies, blocks, hook scripts, the session files with your <code>[env]</code> values, and every file taken out of your home directory</td>
+<td>You alone (<code>0700</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A linked file is as readable as the state directory. A file that must stay private is a <code>copy</code>: a real file, with the permissions you give it, whose bytes are nowhere another user can read.</p>
+<p>The state directory is created <code>0711</code>, and an existing one keeps its mode: <code>chmod 700 ~/.local/share/gripsack</code> closes all of it, links included, and <code>chmod 711</code> opens it again. Gripsack never widens a mode it did not set. It refuses a state directory where group or others can write to <code>store/</code> or <code>generations/</code>, or have any access to a private directory (<code>E0509</code>).</p>
+<h2 id="the-network">The network</h2>
+<p>Gripsack reads these variables from its own environment when a command starts, and from nowhere else: not from <code>gripsack.toml</code>, <code>[env]</code> or the lock.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GH_TOKEN</code>, else <code>GITHUB_TOKEN</code></td>
+<td>Requests to <code>https://api.github.com/</code>. Anonymous requests are limited to 60 per hour, so set one if you track more than a few releases</td>
+</tr>
+<tr>
+<td><code>GH_ENTERPRISE_TOKEN</code>, else <code>GITHUB_ENTERPRISE_TOKEN</code>, with <code>GH_HOST</code></td>
+<td>Requests to the API of the host <code>GH_HOST</code> names, for tools with that <a href="#tools"><code>host</code></a>. A tool on another host gets no token</td>
+</tr>
+<tr>
+<td><code>HTTPS_PROXY</code>, <code>ALL_PROXY</code>, <code>NO_PROXY</code>, in either case</td>
+<td>Every request, <code>git</code> and the Conda helper. A proxy is an <code>http://</code> URL, with a user and a password if it asks for them. A <code>socks</code> proxy is refused</td>
+</tr>
+<tr>
+<td><code>SSL_CERT_FILE</code>, <code>SSL_CERT_DIR</code></td>
+<td>The same three, in place of the system's trust store. A proxy that re-signs TLS works when its certificate authority is in one of them, or in the system's store</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>A token goes only to its own API</strong>, over <code>https</code>. It never reaches a release file's host, a redirect target, a mirror, a Conda channel, a <code>url:</code> or <code>git:</code> source, <code>git</code>, the Conda helper or a hook, and it is in no file and no message.</li>
+<li><strong>When a private GitHub refuses a request</strong>, the error says whether a token was sent, from which variable, and what to set: <code>no token was sent: GH_HOST is unset; set GH_HOST=ghe.corp.example and GH_ENTERPRISE_TOKEN</code>.</li>
+<li><strong>A private repository on github.com</strong> is not a source in 1.0.0: its release files are fetched without a token.</li>
+</ul>
+<p>On a corporate network, these variables come from your shell, and the <a href="#mirrors">mirrors</a> of a layer say where downloads come from. The <a href="https://github.com/gripsack-dev/gripsack/wiki/Operations">operations notes</a> cover logs, limits and recovery.</p>
 </main>
 </div>
 <footer class="foot">
