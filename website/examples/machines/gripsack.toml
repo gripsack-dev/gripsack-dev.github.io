@@ -10,8 +10,8 @@ uv      = "github:astral-sh/uv"
 [environments.work.env]             # a layer: what the work machines add
 HTTPS_PROXY = "http://proxy.corp.example:3128"
 
-[environments.work.mirrors]         # downloads come from the company mirror
-"https://github.com/" = "https://artifactory.corp.example/github/"
+[environments.work.mirrors]         # the same bytes, from inside the network
+"https://github.com/" = "https://mirror.corp.example/github/"
 
 [environments.work.hooks]
 secrets = "hooks/work-secrets.sh"   # asks the vault; no secret is in the repository
