@@ -29,8 +29,8 @@ CMAKE_GENERATOR = "Ninja"
 HTTPS_PROXY = "http://proxy.corp.example:3128"
 
 [environments.work.mirrors]                 # URL prefix = where to fetch it instead
-"https://github.com/"         = "https://artifactory.corp.example/github/"
-"https://conda.anaconda.org/" = "https://artifactory.corp.example/conda/"
+"https://github.com/"         = "https://mirror.corp.example/github/"
+"https://conda.anaconda.org/" = "https://mirror.corp.example/conda/"
 
 [environments.wsl.files]                    # a layer for machines with a Windows side
 "/mnt/c/Users/me/.wezterm.lua" = { copy = "windows/wezterm.lua" }
@@ -55,4 +55,5 @@ keep_generations = 20
 exclude = ["**/README.md"]
 
 [defaults]
-libc = "gnu"
+libc  = "gnu"                                # prefer glibc builds
+glibc = "2.28"                               # lock for machines this old

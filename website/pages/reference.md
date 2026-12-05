@@ -17,7 +17,7 @@ All tables are optional, and an empty file is valid. The file is data: there are
 | [`[hooks]`](#hooks) | Home only. Scripts run after an apply |
 | [`[home]`](#home-settings) | Home only. `keep_generations` and `exclude` |
 | [`[mirrors]`](#mirrors) | Home only. URL prefixes to download from somewhere else |
-| [`[defaults]`](#choosing-a-release-file) | `libc`, the preferred kind of release file for the whole file |
+| [`[defaults]`](#choosing-a-release-file) | `libc`, the preferred kind of release file, and `glibc`, the glibc the lock is made for |
 
 There is no version key. A file written for a future, incompatible format will say `schema = 2`, and 1.0 refuses it with "this file needs a newer grip".
 
@@ -55,9 +55,14 @@ A tool is a name and a source. The short form is one string; the table form adds
 | `bin` | Commands to expose: names, or `{ name = "path" }` for an alias. `[]` exposes none | Found in the tool |
 | `with` | Conda: further match specifications, solved into the same prefix | None |
 | `channels` | Conda: channels in priority order | `["conda-forge"]` |
-| `glibc` | Conda: solve as if the machine had this glibc, for a lock shared with older machines | The glibc of the machine that locks |
+| `host` | GitHub: a GitHub Enterprise Server, as a bare host name such as `"ghe.corp.example"`. Never a token: see [the network](#the-network) | github.com |
+| `glibc` | The glibc the tool is locked for, for a lock shared with older machines. A Conda tool is solved for it; a GitHub or URL download that needs more is refused (`E0224`). Not for `git:` and `path:` | `[defaults] glibc`, else the glibc of the machine that locks |
 
-A Conda tool is one solve and one prefix. Libraries that must import each other go in one tool's `with`. Two Conda tools are isolated from each other, as two `pipx` installs are. Package install scripts are never run.
+A Conda tool is one solve and one prefix. Libraries that must import each other go in one tool's `with`. Two Conda tools are isolated from each other, as two `pipx` installs are.
+
+Locking solves a Conda tool with the Conda helper, a small program that only solves and downloads. It is not installed with `grip`: the first solve fetches the helper of your `grip` release, through the [mirrors](#mirrors), and checks it against the digest `grip` pins. `GRIPSACK_CONDA_HELPER` names one you placed yourself. Gripsack checks every package against the lock, keeps each once in the store and builds the tool's prefix from them by hard link, so two tools that share a package share its files.
+
+Package scripts are never run: not the activation scripts, not the post-link scripts. Locking names the packages that carry one (`W0308`). `CONDA_PREFIX` is not set, so a tool that needs a variable gets it from `[env]`.
 
 ### What Gripsack finds out
 
@@ -81,6 +86,8 @@ Three things decide the choice, in this order:
 3. **The built-in order** described above.
 
 {{toml reference/gripsack.toml: defaults}}
+
+`[defaults] glibc` is the glibc the lock is made for, whichever machine locks it, so a laptop can lock for an older server. A tool's own `glibc` overrides it. A release file that needs a newer glibc is refused when it is locked (`E0224`), and `grip check` reports, offline, every locked tool that needs more than the glibc stated for it. Lowering the value therefore names every tool that has to change. Without it, the glibc of the machine that locks decides.
 
 If more than one file still remains, Gripsack refuses and asks. It never picks at random:
 
@@ -179,15 +186,15 @@ Home only. A mirror is another place to get the same bytes. `[environments.NAME.
 
 | | Rule |
 |---|---|
-| What is rewritten | Every URL requested to lock or to fetch a tool: release lists and files, redirect targets, Conda channels and packages, `git:` and `url:` sources. Not `grip self-update` |
+| What is rewritten | Every URL requested to lock or to fetch a tool: release lists and files, redirect targets, Conda channels and packages, the Conda helper, `git:` and `url:` sources. Not `grip self-update` |
 | Which rule | The one with the longest prefix that starts the URL, applied once. No match: the URL as it is |
-| Which rules | Those of the environment applied to the home, for every fetch on the machine, projects included. A project's file holds none |
-| What is checked | What the lock names. The digests are compared exactly as without a mirror, and there is no fallback to upstream |
+| Which rules | Those of the home's current generation, for every fetch on the machine, projects included. `grip apply` uses those of the environment it applies. A project's file holds none: the machine's owner chooses the route, not a clone |
+| What is checked | What the lock names. The digests are compared exactly as without a mirror, and an error names the rule that routed the request (`E0301`, `E0302`, `E0305`). There is no fallback to upstream |
 | What is recorded | Nothing. The lock keeps the upstream URL, so it is the same behind a mirror and without one |
 
-A mirror changes where a download comes from, and never what you get. Lock where upstream is reachable, then use `--locked` behind the mirror; locking there works only if the mirror also serves the release lists and the channel index.
+A mirror changes where a download comes from, and never what you get. Lock where upstream is reachable, then use `--locked` behind the mirror; locking there works only if the mirror also serves the release lists and the channel index. If the current generation cannot be read, a fetch fails (`E0509`) instead of going upstream without the rules. A mirror is an `https` prefix without credentials (`E0110`), and it never receives a token.
 
-Mirrors cover what Gripsack downloads. A tool with a registry of its own (uv, pip, npm, cargo) reads its own configuration, which is a dotfile like any other: `home.work/.config/uv/uv.toml`. [Multiple machines]({{wiki}}/Multiple-machines#mirrors-and-corporate-networks) on the wiki shows a corporate setup.
+Mirrors cover what Gripsack downloads. A tool with a registry of its own (uv, pip, npm, cargo) reads its own configuration, which is a dotfile like any other: `home.work/.config/uv/uv.toml`. [Multiple machines]({{wiki}}/Multiple-machines#mirrors-and-corporate-networks) on the wiki shows a corporate network, and [the network](#the-network) lists the proxy, certificate and token variables.
 
 ## Files
 
@@ -226,9 +233,18 @@ Home only. A hook is a script in the workspace that runs after an apply. Reading
 | `NAME = "SCRIPT"` | Run this script |
 | `NAME = { run = "SCRIPT", env = { … } }` | Run it with variables. A value is a literal string, or `{ tool = "NAME", path = "…" }` for a path inside a tool |
 
-The first line of the script picks the interpreter. `#!/bin/sh`, or no first line, runs the machine's `/bin/sh`. `#!/usr/bin/env NAME` runs the command `NAME` of the applied environment, or `bin/NAME` of the tool called `NAME`: above, the `bash` tool, which is not on your `PATH`.
+The first line of the script says where the interpreter comes from: `env` means the environment, an absolute path means the machine. The script is passed to the interpreter as an argument and need not be executable.
 
-A hook runs after the new generation is current, when the hook is new or its script, variables or tools changed. Hooks run in name order. A hook sees `HOME`, the environment's commands on `PATH` before `/usr/bin:/bin`, the variables of `[env]` and its own. It may run again after an interruption, so write it so that running twice is harmless. A failing hook is reported and does not undo the generation.
+| First line | Runs | Refused |
+|---|---|---|
+| None | The machine's `/bin/sh` | As `#!/bin/sh` below |
+| `#!/usr/bin/env NAME`, one name and nothing after it | The command `NAME` of the applied environment, else `bin/NAME` of the tool called `NAME`: above, the `bash` tool, which is not on your `PATH`. Your `PATH` is never searched | `E0125` when the environment has neither. `grip check` finds it for every environment, on any machine |
+| `#!/ABSOLUTE/PATH`, optionally with one argument | That program of the machine, such as `/bin/bash`. Your distribution updating it makes no hook run again | `E0513` from `plan` and `apply` when the machine has no executable file there, before a generation is written |
+| Anything else: a relative path, `env` with an option or a second word | | `E0125` |
+
+A hook runs when it is due: it is new, its script, variables or tools changed, or it has not yet succeeded. Every apply and every rollback ends by running the hooks that are due, in name order, after the new generation is current, and so does an interrupted apply that the next command finishes. The first apply to a home, and an apply that repairs destinations, runs every hook. A failing hook is reported (`E0505`), does not undo the generation, and runs again at the next apply until it succeeds. So write a hook so that running it twice is harmless.
+
+A hook sees `HOME`, the environment's commands on `PATH` before `/usr/bin:/bin`, the variables of `[env]` and its own.
 
 ## Home settings
 
@@ -276,7 +292,7 @@ Names and meanings are fixed from 1.0.0. Later releases only add to this table.
 | `grip sync [-e ENV]` | Fetch and unpack what the environment needs | 1.0.0 |
 | `grip run [-e ENV] [--] COMMAND…` | Run one command in the environment | 1.0.0 |
 | `grip shell [-e ENV]` | Open `$SHELL` in the environment | 1.0.0 |
-| `grip plan [ENV]` | List the change an apply would make in your home directory. ENV is a name or `default` | 1.0.0 |
+| `grip plan [ENV] [--check]` | List the change an apply would make in your home directory. ENV is a name or `default`. With `--check`, exit 1 unless an apply would do nothing | 1.0.0 |
 | `grip apply [ENV] [--take-over [PATH…]]` | Make that change, as a new generation | 1.0.0 |
 | `grip rollback [N]` | Return to the previous generation, or to generation N | 1.0.0 |
 | `grip generations` | List the generations kept | 1.0.0 |
@@ -297,6 +313,7 @@ Names and meanings are fixed from 1.0.0. Later releases only add to this table.
 | `--home` | Use the home workspace even inside a project |
 | `--locked` | Fail instead of changing the lock |
 | `--yes` | Answer confirmations, for scripts and CI |
+| `--verbose` | Write progress to stderr also when it is not a terminal |
 | `--json` | Machine-readable output. On `check` and `plan` in 1.0.0; on every reporting command from 1.3 |
 
 Exit status: 0 success, 1 a `--check` found a difference, 2 anything else.
@@ -334,7 +351,8 @@ Everything Gripsack keeps is under `~/.local/share/gripsack`. `GRIPSACK_HOME` mo
 
 | Path | Holds |
 |---|---|
-| `store/` | Immutable objects by SHA-256: tool trees, file contents, displaced files |
+| `store/` | Immutable objects by SHA-256 that links resolve to: tool trees and the content of linked files |
+| `private/` | Immutable objects that are yours alone: the content of copies and blocks, hook scripts, session files and displaced files |
 | `generations/N/manifest` | Every destination of generation N with its mode and digest, its tools and hooks, and the name of its environment |
 | `generations/N/home/`, `bin/`, `session/` | Links into the store, derived from the manifest |
 | `current` | A link to one generation. Links in your home directory point through it |
@@ -344,4 +362,32 @@ Everything Gripsack keeps is under `~/.local/share/gripsack`. `GRIPSACK_HOME` mo
 
 Deleting the state directory loses the rollback history and the displaced files, and nothing else. Tools come back from the lock, files from the workspace. Do not delete parts of it by hand: `grip gc` reclaims space.
 
-Set `GITHUB_TOKEN` or `GH_TOKEN` if you track more than a few GitHub releases, because anonymous API requests are limited to 60 per hour. `HTTPS_PROXY`, `NO_PROXY` and `SSL_CERT_FILE` are honored, and a company mirror is a [`mirrors`](#mirrors) table. The [operations notes]({{wiki}}/Operations) cover logs, limits and recovery.
+### Shared and private
+
+Every link in your home directory resolves through the state directory, so another user who runs a deployed command (a service account, `sudo -u`, a container with another uid) must be able to pass through it. That is why there are two roots:
+
+| Root | Holds | Who reaches it |
+|---|---|---|
+| `store/` | What a link resolves to: tools and the content of `link` files. Only the lock and the workspace fill it | Anyone who can reach the state directory. Its directories can be passed through by name and never listed (`0711`) |
+| `private/` | Everything else: copies, blocks, hook scripts, the session files with your `[env]` values, and every file taken out of your home directory | You alone (`0700`) |
+
+A linked file is as readable as the state directory. A file that must stay private is a `copy`: a real file, with the permissions you give it, whose bytes are nowhere another user can read.
+
+The state directory is created `0711`, and an existing one keeps its mode: `chmod 700 ~/.local/share/gripsack` closes all of it, links included, and `chmod 711` opens it again. Gripsack never widens a mode it did not set. It refuses a state directory where group or others can write to `store/` or `generations/`, or have any access to a private directory (`E0509`).
+
+## The network
+
+Gripsack reads these variables from its own environment when a command starts, and from nowhere else: not from `gripsack.toml`, `[env]` or the lock.
+
+| Variable | Used for |
+|---|---|
+| `GH_TOKEN`, else `GITHUB_TOKEN` | Requests to `https://api.github.com/`. Anonymous requests are limited to 60 per hour, so set one if you track more than a few releases |
+| `GH_ENTERPRISE_TOKEN`, else `GITHUB_ENTERPRISE_TOKEN`, with `GH_HOST` | Requests to the API of the host `GH_HOST` names, for tools with that [`host`](#tools). A tool on another host gets no token |
+| `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, in either case | Every request, `git` and the Conda helper. A proxy is an `http://` URL, with a user and a password if it asks for them. A `socks` proxy is refused |
+| `SSL_CERT_FILE`, `SSL_CERT_DIR` | The same three, in place of the system's trust store. A proxy that re-signs TLS works when its certificate authority is in one of them, or in the system's store |
+
+- **A token goes only to its own API**, over `https`. It never reaches a release file's host, a redirect target, a mirror, a Conda channel, a `url:` or `git:` source, `git`, the Conda helper or a hook, and it is in no file and no message.
+- **When a private GitHub refuses a request**, the error says whether a token was sent, from which variable, and what to set: `no token was sent: GH_HOST is unset; set GH_HOST=ghe.corp.example and GH_ENTERPRISE_TOKEN`.
+- **A private repository on github.com** is not a source in 1.0.0: its release files are fetched without a token.
+
+On a corporate network, these variables come from your shell, and the [mirrors](#mirrors) of a layer say where downloads come from. The [operations notes]({{wiki}}/Operations) cover logs, limits and recovery.

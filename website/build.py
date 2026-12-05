@@ -16,7 +16,7 @@ core-v1.0.0 tag and those notices disappear.
 
 Where things live:
   pages/index.html   landing page body
-  pages/*.md         start, reference, outside, 404
+  pages/*.md         start, reference, outside, candidate, 404
   examples/          every TOML example and companion file shown on the site
   assets/            site.css, icon.svg (favicon, and inlined as the header mark so it
                      takes the theme's colours), og.png (rendered from og.svg)
@@ -72,12 +72,14 @@ DESCRIPTION = ("One line per tool in gripsack.toml, every byte pinned in gripsac
                "tools and files to your home directory, with generations and rollback. Linux and WSL2.")
 TRACKING = f"{REPO}/issues/470"
 
-# slug -> (source, navigation label). The first four are the whole site.
+# slug -> (source, navigation label). The first four are the whole site; candidate.md is the
+# page of the release candidate, while 1.0.0 is not released.
 PAGES = {
     "index": ("pages/index.html", ""),
     "start": ("pages/start.md", "Get started"),
     "reference": ("pages/reference.md", "Reference"),
     "outside": ("pages/outside.md", "Outside Gripsack"),
+    "candidate": ("pages/candidate.md", "Try 1.0 rc.1"),
     "404": ("pages/404.md", ""),
 }
 LANGUAGES = {".toml": "toml", ".lock": "toml", ".sh": "bash", ".bash": "bash", ".bashrc": "bash",
@@ -212,7 +214,8 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
         for page, (_, label) in PAGES.items() if label)
     notice = (f'<p class="notice"><strong>Gripsack {DOCUMENTS} is in development.</strong> These pages '
               f"describe it. The current release is {released}, which does not read "
-              f'<code>gripsack.toml</code> yet. <a href="{TRACKING}">Follow the work</a></p>'
+              f'<code>gripsack.toml</code> yet. <a href="/candidate.html">Try the release candidate</a> · '
+              f'<a href="{TRACKING}">Follow the work</a></p>'
               if development else "")
     if slug == "index":
         main = f'<main id="main" class="home">\n{body}\n</main>'
