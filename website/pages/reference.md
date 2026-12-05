@@ -246,6 +246,28 @@ A hook runs when it is due: it is new, its script, variables or tools changed, o
 
 A hook sees `HOME`, the environment's commands on `PATH` before `/usr/bin:/bin`, the variables of `[env]` and its own.
 
+### Verify after apply
+
+Keep post-apply tests in your task runner, not in a `[checks]` table. For example, if your home workspace ships `home/.config/nvim/init.lua`, put this `justfile` beside `gripsack.toml`:
+
+```text
+verify:
+    test -L "$HOME/.config/nvim/init.lua"
+    test -r "$HOME/.config/nvim/init.lua"
+```
+
+With `just` in the environment or on `PATH`, run these commands from the home workspace in a CI step that stops on failure:
+
+```sh
+grip apply
+grip plan --check
+grip run -- just verify
+```
+
+`grip plan --check` checks the managed files: it exits 1 if another apply would have work to do. `just verify` tests the result as a consumer sees it; add import or version checks there. A failed recipe makes `grip run` exit non-zero. For a named environment, pair `grip apply work` with `grip run -e work -- just verify`.
+
+To find out who owns a destination in 1.0, use `grip status "$HOME/.config/nvim/init.lua"` instead of the old `grip why-owns`. The 1.0.0-rc.1 binary does not yet implement `status`.
+
 ## Home settings
 
 {{toml reference/gripsack.toml: home}}
