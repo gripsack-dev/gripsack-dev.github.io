@@ -42,10 +42,10 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="brand" href="/"><svg class="mark" width="32" height="32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path class="grip" d="M20 24V14a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v10" fill="none" stroke="#b9773f" stroke-width="6"/><path class="sides" d="M20 24H8v32h12M44 24h12v32H44" fill="none" stroke="#2a9d78" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect class="clasp" x="26" y="34" width="12" height="12" rx="3" fill="#b9773f"/></svg><span>gripsack</span></a>
-  <nav aria-label="Site"><a href="/start.html">Get started</a><a href="/reference.html" aria-current=page>Reference</a><a href="/outside.html">Outside Gripsack</a><a href="/candidate.html">Try 1.0 rc.1</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
+  <nav aria-label="Site"><a href="/start.html">Get started</a><a href="/reference.html" aria-current=page>Reference</a><a href="/outside.html">Outside Gripsack</a><a href="https://github.com/gripsack-dev/gripsack/wiki">Wiki</a><a href="https://github.com/gripsack-dev/gripsack">GitHub</a></nav>
   <div class="theme" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="false" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9"/></svg></button><button type="button" data-theme-set="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1z"/></svg></button><button type="button" data-theme-set="system" aria-pressed="false" aria-label="System theme" title="System theme"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1.5"/><path d="M6 13.5h4M8 11v2.5"/></svg></button></div>
 </header>
-<p class="notice"><strong>Gripsack 1.0 is in development.</strong> These pages describe it. The current release is 0.63.0, which does not read <code>gripsack.toml</code> yet. <a href="/candidate.html">Try the release candidate</a> · <a href="https://github.com/gripsack-dev/gripsack/issues/470">Follow the work</a></p>
+
 <div class="doc">
 <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-file">The file</a></li><li><a href="#project-and-home">Project and home</a></li><li><a href="#tools">Tools</a></li><li><a href="#choosing-a-release-file">Choosing a release file</a></li><li><a href="#variables">Variables</a></li><li><a href="#environments">Environments</a></li><li><a href="#layers">Layers</a></li><li><a href="#files">Files</a></li><li><a href="#hooks">Hooks</a></li><li><a href="#home-settings">Home settings</a></li><li><a href="#the-lock">The lock</a></li><li><a href="#commands">Commands</a></li><li><a href="#how-apply-works">How apply works</a></li><li><a href="#state">State</a></li><li><a href="#the-network">The network</a></li></ul></nav>
 <main id="main" class="prose">
@@ -590,6 +590,17 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </table></div>
 <p>A hook runs when it is due: it is new, its script, variables or tools changed, or it has not yet succeeded. Every apply and every rollback ends by running the hooks that are due, in name order, after the new generation is current, and so does an interrupted apply that the next command finishes. The first apply to a home, and an apply that repairs destinations, runs every hook. A failing hook is reported (<code>E0505</code>), does not undo the generation, and runs again at the next apply until it succeeds. So write a hook so that running it twice is harmless.</p>
 <p>A hook sees <code>HOME</code>, the environment's commands on <code>PATH</code> before <code>/usr/bin:/bin</code>, the variables of <code>[env]</code> and its own.</p>
+<h3 id="verify-after-apply">Verify after apply</h3>
+<p>Keep post-apply tests in your task runner, not in a <code>[checks]</code> table. For example, if your home workspace ships <code>home/.config/nvim/init.lua</code>, put this <code>justfile</code> beside <code>gripsack.toml</code>:</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Example"><code class="language-text">verify:
+    test -L "$HOME/.config/nvim/init.lua"
+    test -r "$HOME/.config/nvim/init.lua"</code></pre></figure>
+<p>With <code>just</code> in the environment or on <code>PATH</code>, run these commands from the home workspace in a CI step that stops on failure:</p>
+<figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>apply
+grip<span class="w"> </span>plan<span class="w"> </span>--check
+grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span>just<span class="w"> </span>verify</code></pre></figure>
+<p><code>grip plan --check</code> checks the managed files: it exits 1 if another apply would have work to do. <code>just verify</code> tests the result as a consumer sees it; add import or version checks there. A failed recipe makes <code>grip run</code> exit non-zero. For a named environment, pair <code>grip apply work</code> with <code>grip run -e work -- just verify</code>.</p>
+<p>To find out who owns a destination in 1.0, use <code>grip status "$HOME/.config/nvim/init.lua"</code> instead of the old <code>grip why-owns</code>.</p>
 <h2 id="home-settings">Home settings</h2>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[home]</span>
 <span class="n">keep_generations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">20</span>
@@ -1023,7 +1034,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
   </nav>
-  <p>Gripsack 1.0 (in development) · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+  <p>Gripsack 1.0 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
 </footer>
 </body>
 </html>
