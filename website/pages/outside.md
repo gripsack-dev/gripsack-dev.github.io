@@ -63,6 +63,24 @@ grip run -- uv run pytest
 
 Libraries that exist as Conda packages can instead go in the interpreter's `with`, where they are solved together with it and pinned in `gripsack.lock`.
 
+## Linting configuration with deburr
+
+Gripsack places your configuration files but does not read them. To catch a mistyped key, or a setting the tool's version on that machine doesn't understand, before you apply, use [deburr](https://deburr-dev.github.io/), an offline linter for dotfiles. Pin it like any other tool:
+
+{{toml outside/deburr.toml}}
+
+deburr reads the plan Gripsack already publishes (`grip plan --json`), so it sees each file at its destination: a `home.NAME/` layer and a `[files]` entry included. It reports each finding at the file in your workspace:
+
+```sh
+plan=$(mktemp)
+grip lock --check &&
+grip plan work --json --locked > "$plan" &&
+grip run -- deburr check --layout gripsack=work --gripsack-plan "$plan" .
+rm -f "$plan"
+```
+
+It exits 1 when it finds something, so the same lines work in CI or in a `just check` before `grip apply`. Gripsack itself learns nothing about linting. See deburr's [getting started](https://deburr-dev.github.io/getting-started.html).
+
 ## Generated configuration
 
 `gripsack.toml` has no conditions, loops or variables. Machines that differ are [layers in the file](/start.html#several-machines). When a file gets repetitive, write it with a program, in any language. You run the generator and commit its output. Gripsack only ever reads the result.
