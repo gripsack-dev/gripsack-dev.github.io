@@ -250,7 +250,7 @@ A hook sees `HOME`, the environment's commands on `PATH` before `/usr/bin:/bin`,
 
 Keep post-apply tests in your task runner, not in a `[checks]` table. For example, if your home workspace ships `home/.config/nvim/init.lua`, put this `justfile` beside `gripsack.toml`:
 
-```just
+```text
 verify:
     test -L "$HOME/.config/nvim/init.lua"
     test -r "$HOME/.config/nvim/init.lua"
