@@ -1,0 +1,14 @@
+[tools.analysis]
+conda = "python"
+version = "3.12"
+bin = []
+with = [
+    "numpy",
+    "scipy",
+    "pandas",
+    "matplotlib",
+    "pyarrow",
+]
+
+[files]
+"~/.local/share/analysis" = { tool = "analysis" }

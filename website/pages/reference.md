@@ -1,6 +1,6 @@
 # Reference
 
-Every table and key of `gripsack.toml`, the shape of `gripsack.lock`, and every `grip` command. The examples on this page are cut from one file.
+Every table and key of `gripsack.toml`, the shape of `gripsack.lock`, and every `grip` command.
 
 ## The file
 
@@ -20,6 +20,13 @@ All tables are optional, and an empty file is valid. The file is data: there are
 | [`[defaults]`](#choosing-a-release-file) | `libc`, the preferred kind of release file, and `glibc`, the glibc the lock is made for |
 
 There is no version key. A file written for a future, incompatible format will say `schema = 2`, and 1.0 refuses it with "this file needs a newer grip".
+
+### Migrating a home from 0.x
+
+1. Use lower-case tool, environment and hook names. For example, a 0.x output named `dataTools` cannot be a 1.0 tool name (`E0105`); call it `data-tools` and update references to it. Shell variable names need not change.
+2. Before the first apply, open `~/.bashrc`. If it contains a block starting with `# >>> gripsack module=… >>>`, save any lines you want in the new workspace, then cut out the old block, including its closing marker. Leave the rest of the file alone. 1.0 does not recognize the 0.x markers.
+3. Move the old state aside before applying. To discard it instead, follow the [state removal instructions](#state): the store is read-only in both 0.x and 1.0.
+4. Run `grip plan` and review the destinations. Most existing links from 0.x need consent on the first apply: use `grip apply --take-over ~/.local/bin/NAME` for a refused link you intend to replace. A bare `--take-over` consents to **all** refused destinations in the plan.
 
 ## Project and home
 
@@ -59,6 +66,19 @@ A tool is a name and a source. The short form is one string; the table form adds
 | `glibc` | The glibc the tool is locked for, for a lock shared with older machines. A Conda tool is solved for it; a GitHub or URL download that needs more is refused (`E0224`). Not for `git:` and `path:` | `[defaults] glibc`, else the glibc of the machine that locks |
 
 A Conda tool is one solve and one prefix. Libraries that must import each other go in one tool's `with`. Two Conda tools are isolated from each other, as two `pipx` installs are.
+
+For a larger tool, use `[tools.NAME]` instead of putting the whole declaration on one line. Here `bin = []` keeps the Conda commands off `PATH`; a stable link names the whole prefix instead:
+
+{{toml reference/analysis.toml}}
+
+To supply interpreter flags, put an executable wrapper at `home/.local/bin/analysis-python` in the home workspace (`chmod +x home/.local/bin/analysis-python`):
+
+```sh
+#!/bin/sh
+exec "$HOME/.local/share/analysis/bin/python3" -X "pycache_prefix=$HOME/.cache/analysis/pycache" "$@"
+```
+
+After `grip apply`, run `analysis-python` with the usual Python arguments. The wrapper follows the applied tool through the link; it never needs a store digest or generation number.
 
 Locking solves a Conda tool with the Conda helper, a small program that only solves and downloads. It is not installed with `grip`: the first solve fetches the helper of your `grip` release, through the [mirrors](#mirrors), and checks it against the digest `grip` pins. `GRIPSACK_CONDA_HELPER` names one you placed yourself. Gripsack checks every package against the lock, keeps each once in the store and builds the tool's prefix from them by hard link, so two tools that share a package share its files.
 
@@ -287,7 +307,7 @@ Download, archive and concurrency limits are not in the file, because a cloned p
 
 - **One block per tool, sorted by name**, so a merge conflict stays local. There are no timestamps, host names or absolute paths.
 - **Everything needed is in the file.** With the lock and its URLs, any machine reproduces the same trees and verifies them by digest. No service is asked what the latest version is.
-- **`spec`** is a digest of the tool's line in `gripsack.toml`. A tool that is new, or whose line changed, is resolved again. No other pin moves.
+- **`spec`** is a digest of the parsed tool declaration and applicable defaults, not the line in `gripsack.toml`. Whitespace outside values, comments, table key order and switching between an inline table and `[tools.NAME]` **never change the lock by themselves**. Reordering an array such as `channels` is a value change, not formatting. `grip lock` resolves a new tool or one whose `spec` changed; `grip update` can move a pin even when `spec` is unchanged.
 - **`inferred`** lists the facts Gripsack worked out, as opposed to the ones you wrote.
 - **One lock for every machine.** It holds every tool of the file, in every environment, and names no environment and no machine. Moving a tool between [layers](#layers) changes no byte of it, and each machine fetches only the tools of the environment it uses. [Mirrors](#mirrors) never enter it.
 - **Facts about a platform sit in a platform table.** Only `linux-x86_64` exists today. Another platform would add a sibling table and not change the format.
@@ -380,9 +400,20 @@ Everything Gripsack keeps is under `~/.local/share/gripsack`. `GRIPSACK_HOME` mo
 | `current` | A link to one generation. Links in your home directory point through it |
 | `pending` | The generation being left while an apply is unfinished |
 | `roots/` | What running shells and known projects still need, read by `grip gc` |
-| `format` | `1`. State from before 1.0 is refused with one message: move the directory away and apply again |
+| `format` | `1`. Move pre-1.0 state aside before applying |
 
-Deleting the state directory loses the rollback history and the displaced files, and nothing else. Tools come back from the lock, files from the workspace. Do not delete parts of it by hand: `grip gc` reclaims space.
+If `format` is missing but `store/`, `generations/` or `roots/` remains, the directory looks like incomplete or damaged 1.0 state, for example after a partial deletion. This is not evidence that the state predates 1.0, even if grip 1.0.0 reports it that way.
+
+Prefer `grip gc` to reclaim space. Removing the whole state **loses rollback history and displaced files**; tools can be fetched from the lock and managed files restored from the workspace. If you intend to discard a 0.x or 1.0 state directory, check its exact path first. The store is read-only, so make it writable before removing it:
+
+```sh
+DIR="${GRIPSACK_HOME:-$HOME/.local/share/gripsack}"
+printf '%s\n' "$DIR"    # confirm this is the state directory, not your home or workspace
+```
+
+```sh
+chmod -R u+w -- "$DIR" && rm -rf -- "$DIR"
+```
 
 ### Shared and private
 
