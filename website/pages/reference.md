@@ -124,6 +124,8 @@ grip shell -e cpp
 grip run -e cpp -- cmake -B build
 ```
 
+**CMake with direnv.** After updating a project's compiler or libraries, configure affected build directories again (`cmake -B build --fresh` with CMake 3.24 or later, or configure a new directory) and reload clangd's compilation database. CMake can cache an absolute path to the old compiler in both `CMakeCache.txt` and `compile_commands.json`. An `.envrc` that watches `gripsack.lock` and launches the new environment replaces the project's last-prepared root at the next prompt. `grip gc` can then collect the old compiler even though those files still name it. A build directory is not a GC root. Gripsack does not delete or rewrite it.
+
 | Table or key | Holds |
 |---|---|
 | `[environments.NAME.tools]` | Further tools, in the same forms as `[tools]`. Tool names are unique in the whole file |
