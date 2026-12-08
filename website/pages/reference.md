@@ -220,6 +220,12 @@ A file holds at most one Gripsack block, and its marker is always `gripsack`, wh
 
 Gripsack writes a destination only when it is absent, still holds what Gripsack put there, or already holds the same bytes. An edited copy is left alone and reported. Any other file is refused unless `--take-over` names it. A bare `--take-over`, written after the environment's name, consents for every refused destination of the plan. A file that is taken over is kept, and comes back when you roll back or stop managing the path. [How apply works](#how-apply-works) gives the exact rule.
 
+### Running as root
+
+A deployed link points into the store; it is not a separate copy. Read-only modes protect against ordinary writes, not writes by root. For example, when `fc-cache` writes a `.uuid` through a linked font directory, it changes the store tree for every generation that uses it.
+
+Run `grip doctor --store` after running cache writers such as fontconfig, pip or npm as root. A clean `apply` or `status` is not an integrity check. Prefer a `copy` for a workspace file that a consumer modifies. For a linked tool directory, direct the program's cache elsewhere or give it a writable copy outside the store.
+
 ## Hooks
 
 Home only. A hook is a script in the workspace that runs after an apply. Reading `gripsack.toml` never executes anything; the script is an ordinary file.
