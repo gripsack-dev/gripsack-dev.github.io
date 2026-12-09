@@ -21,6 +21,7 @@ ffmpeg = "conda:ffmpeg"
 
 [environments.vm]                   # a machine: work, then its own additions
 extends = ["work"]
+glibc   = "2.28"                    # 1.1: lock what the VM runs for its older glibc
 
 [environments.vm.env]
 TMPDIR = "/scratch/tmp"

@@ -91,14 +91,14 @@
   <p class="eyebrow">Install</p>
   <h2 id="install">One static binary. No daemon, no root.</h2>
 {{#development}}
-  <p>Gripsack 1.0.0 is not released yet. When it is, this command installs it into <code>~/.local/bin</code> after checking the release's SHA-256:</p>
+  <p>The script downloads the latest release, {{released}}, checks its SHA-256 and puts <code>grip</code> in <code>~/.local/bin</code>:</p>
 {{/development}}
 {{#released}}
   <p>The script downloads the latest release, checks its SHA-256 and puts <code>grip</code> in <code>~/.local/bin</code>:</p>
 {{/released}}
   <figure class="code install"><pre tabindex="0" role="region" aria-label="Install command"><code>curl -fsSL https://gripsack.dev/install.sh | sh</code></pre></figure>
 {{#development}}
-  <p>Today it installs {{released}}, the last release configured with <code>gripsack.ts</code>. That release does not read the <code>gripsack.toml</code> described on this site, and 1.0 will not read its state: 1.0 is a fresh start, and the last release that breaks anything. To try 1.0 before it is released, <a href="/candidate.html">install the release candidate by hand</a>, with a scratch state directory. <a href="{{tracking}}">Plan and progress of 1.0</a> · <a href="{{rfc}}">The design, in full</a> · <a href="{{repo}}/releases">Releases</a></p>
+  <p>Gripsack 1.1 is not released yet; what these pages mark <em>1.1</em> needs it. <a href="{{tracking}}">Plan and progress of 1.1</a> · <a href="{{repo}}/releases/tag/core-v{{released}}">Release {{released}} and checksums</a> · <a href="{{wiki}}/Changelog">Changelog</a></p>
 {{/development}}
 {{#released}}
   <p><a href="/start.html">Get started</a> · <a href="{{repo}}/releases/tag/core-v{{released}}">Release {{released}} and checksums</a> · <a href="{{wiki}}/Changelog">Changelog</a></p>

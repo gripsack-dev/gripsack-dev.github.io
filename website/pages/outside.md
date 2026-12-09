@@ -99,6 +99,8 @@ In CI, `python3 generate.py | diff - gripsack.toml` catches a file that was edit
 | Need | Use | Gripsack's part |
 |---|---|---|
 | A wrapper around a command | A script under `home/.local/bin/` | Links it |
+| A program installed outside Gripsack, such as a vendor's `clangd` | `{ symlink = "/opt/…" }` in [`[files]`](/reference.html#files) (1.1) | Links to it and rolls the link back. Never reads the target |
+| Settings merged into a file the application rewrites | A hook that merges them, with [`watch`](/reference.html#hooks) on its inputs (1.1) | Runs it again when an input changes |
 | Secrets | `age`, `sops`, `pass` or a vault, called from a hook | Runs the hook. No secret enters the repository or the store |
 | A package index for uv, pip, npm or cargo | The tool's own configuration file, under `home/` or [`home.NAME/`](/start.html#several-machines) | Links it |
 | System packages, anything that needs root | Your distribution | Nothing |

@@ -13,6 +13,10 @@ python  = { conda = "python", version = "3.13", with = ["ipython", "pytest"], bi
   "python", "ipython", "pytest", { py = "bin/python" },
 ] }
 
+[tools.fonts.url]                           # 1.1: one tool from several downloads
+"MartianMono-Regular.ttf" = "https://github.com/evilmartians/mono/releases/download/v2.1.0/MartianMono-Regular.ttf"
+"MartianMono-Bold.ttf"    = "https://github.com/evilmartians/mono/releases/download/v2.1.0/MartianMono-Bold.ttf"
+
 [env]
 EDITOR = "nvim"
 PYTHONPYCACHEPREFIX = "~/.cache/python"               # a leading ~/ is expanded
@@ -39,20 +43,24 @@ HTTPS_PROXY = "http://proxy.corp.example:3128"
 extends = ["work", "wsl"]
 
 [files]                                     # home/ covers every other destination
-"~/.config/git/config"            = "copy"
-"~/.bashrc"                       = "block"
-"~/.profile"                      = { block = "shell/profile.sh" }
-"~/.config/fish"                  = { link = "configs/fish", exclude = ["*.bak"] }
-"~/.config/tmux/plugins/tpm"      = { tool = "tpm" }
-"~/.local/lib/bash/libflyline.so" = { tool = "flyline", path = "libflyline.so.*" }
+"~/.config/git/config"              = "copy"
+"~/.bashrc"                         = "block"
+"~/.profile"                        = { block = "shell/profile.sh" }
+"~/.config/fish"                    = { link = "configs/fish", exclude = ["*.bak"] }
+"~/.config/tmux/plugins/tpm"        = { tool = "tpm" }
+"~/.local/lib/bash/libflyline.so"   = { tool = "flyline", path = "libflyline.so.*" }
+"~/.local/share/fonts/martian-mono" = { tool = "fonts" }
+"~/.local/bin/clangd"               = { symlink = "/opt/corp/bin/clangd" }   # 1.1
 
 [hooks]
 fonts = "hooks/fonts.sh"
 cache = { run = "hooks/bat-cache.bash", env = { BAT = { tool = "bat", path = "bat" } } }
+code  = { run = "hooks/code-settings.sh", watch = ["vscode/*.json"] }       # 1.1
 
 [home]
 keep_generations = 20
 exclude = ["**/README.md"]
+bin = "~/bin"                                # 1.1: commands here, not in ~/.local/bin
 
 [defaults]
 libc  = "gnu"                                # prefer glibc builds

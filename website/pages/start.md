@@ -5,9 +5,7 @@ One walk from nothing to a home directory you can roll back, a project anyone ca
 ## Install
 
 {{#development}}
-Gripsack 1.0.0 is not released yet, so this page describes how it will work. The installer below currently installs {{released}}, which is configured with `gripsack.ts` and does not read `gripsack.toml`. Terminal output on this page is illustrative: it follows the [accepted design]({{rfc}}), and versions, file names and wording will differ.
-
-To run 1.0 today, install the release candidate by hand: [Try 1.0 rc.1](/candidate.html). It promises nothing, so use it with a scratch `GRIPSACK_HOME` and do not commit its lock.
+Gripsack 1.1 is not released yet. The installer below installs {{released}}, which does everything on this page except what is marked *1.1*.
 {{/development}}
 
 ```sh
@@ -192,10 +190,6 @@ Every linked file and every command switches at the same moment, and nothing is 
 
 Rollback restores what Gripsack manages. It does not undo what a hook did or what a program you ran did.
 
-{{#development}}
-`grip generations` and `grip gc` are not in [1.0 rc.1](/candidate.html) yet; they come in a later candidate.
-{{/development}}
-
 ## Files that are already there
 
 Gripsack writes a destination only when nothing is there, when what is there is its own earlier work, or when it already has the same content. Anything else is yours, and the plan says so:
@@ -320,6 +314,7 @@ curl -fsSL https://raw.githubusercontent.com/YOU/dotfiles/main/install.sh | sh -
 
 - **One lock.** `gripsack.lock` pins every tool of the file, so all machines get the same bytes, and each fetches only what its layers use.
 - **Mirrors.** A mirror changes where a download comes from, at fetch time only. The mirrors of the environment you applied serve everything `grip` fetches on that machine, projects included. The lock keeps the upstream URL and the digest, so a mirror can never change what you get. Tools with a registry of their own (uv, pip, npm, cargo) are pointed at a corporate index by their own configuration, an ordinary dotfile such as `home.work/.config/uv/uv.toml`.
+- **Old machines.** One lock serves a new laptop and an old VM. `glibc = "2.28"` on the VM (1.1) locks every tool the VM has for its glibc, while the tools only the laptop has stay free to need more. `grip check` on the laptop already names a tool the VM could not run.
 - **Secrets** stay outside. The `secrets` hook above asks `age`, `sops`, `pass` or a vault and writes the file itself.
 
 The [Multiple machines]({{wiki}}/Multiple-machines) guide on the wiki covers each of these in full, with corporate networks and machines that are rebuilt every week.
