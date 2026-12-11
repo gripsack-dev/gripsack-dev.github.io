@@ -36,7 +36,7 @@ gripsack.toml. A .sh file directly in examples/ is a command listing and has
 no caption. A file under home/ or home.NAME/ is a dotfile, shown with
 {{file ...}}; if it is TOML it belongs to another program and may have any tables.
 Other substitutions: {{version}}, {{released}}, {{repo}}, {{wiki}}, {{tracking}}
-(the 1.0 tracking issue), {{rfc}} (the 1.0 RFC), and the blocks {{#development}}...{{/development}} and {{#released}}...{{/released}}.
+(the tracking issue of DOCUMENTS), {{rfc}} (the 1.0 RFC), and the blocks {{#development}}...{{/development}} and {{#released}}...{{/released}}.
 Fenced code in Markdown must name its language; Pygments highlights it at
 build time. Terminal sessions are ```console blocks. Long-tail material
 (changelog, FAQ, the guides to several machines and to validating configuration,
@@ -62,7 +62,7 @@ from pygments.lexers import get_lexer_by_name
 SRC = Path(__file__).resolve().parent
 OUT = SRC.parent / "public"
 EXAMPLES = SRC / "examples"
-DOCUMENTS = "1.0"
+DOCUMENTS = "1.1"
 SITE = "https://gripsack.dev"
 REPO = "https://github.com/gripsack-dev/gripsack"
 WIKI = f"{REPO}/wiki"
@@ -70,7 +70,7 @@ TAGLINE = "your tools, environments and dotfiles in one TOML file"
 DESCRIPTION = ("One line per tool in gripsack.toml, every byte pinned in gripsack.lock. In a repository, "
                "grip shell opens a shell with the project's tools. In your dotfiles, grip apply deploys "
                "tools and files to your home directory, with generations and rollback. Linux and WSL2.")
-TRACKING = f"{REPO}/issues/470"
+TRACKING = f"{REPO}/issues/725"
 
 # slug -> (source, navigation label). The first four are the whole site.
 PAGES = {
@@ -211,9 +211,8 @@ def layout(slug: str, title: str, body: str, toc: list[tuple[str, str]], release
         f'<a href="/{page}.html"{" aria-current=page" if page == slug else ""}>{label}</a>'
         for page, (_, label) in PAGES.items() if label)
     notice = (f'<p class="notice"><strong>Gripsack {DOCUMENTS} is in development.</strong> These pages '
-              f"describe it. The current release is {released}, which does not read "
-              f'<code>gripsack.toml</code> yet. <a href="/candidate.html">Try the release candidate</a> · '
-              f'<a href="{TRACKING}">Follow the work</a></p>'
+              f"describe it: what they mark <em>{DOCUMENTS}</em> needs it, and everything else works with "
+              f'the current release, {released}. <a href="{TRACKING}">Follow the work</a></p>'
               if development else "")
     if slug == "index":
         main = f'<main id="main" class="home">\n{body}\n</main>'

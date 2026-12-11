@@ -38,7 +38,7 @@ Inside `grip shell`, `PATH` is the project's commands and then whatever it was b
 
 A tool is a name and a source. The short form is one string; the table form adds keys.
 
-{{toml reference/gripsack.toml: tools}}
+{{toml reference/gripsack.toml: tools, tools.fonts.url}}
 
 | Short form | Table key | The lock pins | `grip update` moves it to |
 |---|---|---|---|
@@ -56,7 +56,9 @@ A tool is a name and a source. The short form is one string; the table form adds
 | `with` | Conda: further match specifications, solved into the same prefix | None |
 | `channels` | Conda: channels in priority order | `["conda-forge"]` |
 | `host` | GitHub: a GitHub Enterprise Server, as a bare host name such as `"ghe.corp.example"`. Never a token: see [the network](#the-network) | github.com |
-| `glibc` | The glibc the tool is locked for, for a lock shared with older machines. A Conda tool is solved for it; a GitHub or URL download that needs more is refused (`E0224`). Not for `git:` and `path:` | `[defaults] glibc`, else the glibc of the machine that locks |
+| `glibc` | The glibc the tool is locked for, for a lock shared with older machines. A Conda tool is solved for it; a GitHub or URL download that needs more is refused (`E0224`). Not for `git:` and `path:` | The least glibc of the environments that contain the tool (1.1; see [Choosing a release file](#choosing-a-release-file)), else `[defaults] glibc`, else the glibc of the machine that locks |
+
+**A tool made of parts** (1.1). `url` also takes a table from a path in the tool's tree to an `https` URL, as `fonts` above: eight font weights or a set of Typst packages become one tool and one line in `[files]`. A bare file is stored at its path and an archive is unpacked under it. The lock pins each part's SHA-256 and the digest of the assembled tree, and every part is checked before it is unpacked. Two paths that are equal or nested, ignoring case, are refused (`E0129`). No command is guessed for such a tool: only `bin` names them. `grip update fonts` prints one line per part whose bytes moved. A string `url` is unchanged.
 
 A Conda tool is one solve and one prefix. Libraries that must import each other go in one tool's `with`. Two Conda tools are isolated from each other, as two `pipx` installs are.
 
@@ -77,7 +79,7 @@ These facts are worked out when a tool is locked, written to the lock, and never
 
 ## Choosing a release file
 
-A GitHub release usually carries many files. Gripsack keeps those for Linux x86_64 (`x86_64`, `amd64`, `x64`) and drops checksums, signatures, SBOMs, source archives and distribution packages. From what is left it prefers a musl or static build, then an archive over a bare binary.
+A GitHub release usually carries many files. Gripsack keeps those for Linux x86_64 (`x86_64`, `amd64`, `x64` and, from 1.1, `64-bit`) and drops checksums, signatures, SBOMs, source archives and distribution packages. From what is left it prefers a musl or static build, then an archive over a bare binary.
 
 Three things decide the choice, in this order:
 
@@ -88,6 +90,8 @@ Three things decide the choice, in this order:
 {{toml reference/gripsack.toml: defaults}}
 
 `[defaults] glibc` is the glibc the lock is made for, whichever machine locks it, so a laptop can lock for an older server. A tool's own `glibc` overrides it. A release file that needs a newer glibc is refused when it is locked (`E0224`), and `grip check` reports, offline, every locked tool that needs more than the glibc stated for it. Lowering the value therefore names every tool that has to change. Without it, the glibc of the machine that locks decides.
+
+From 1.1 an environment can state the glibc of its own machines, `glibc = "2.39"` in `[environments.laptop]`, so the tools only the laptop has need not repeat it one by one. A tool is held to its own `glibc`, else to the least glibc of the environments that contain it, so `grip check` still names every tool the oldest machine would run. When `check` refuses, its help names the line to change: the tool's, `[environments.NAME]` or `[defaults]`. A file that states no environment `glibc` locks exactly as in 1.0.
 
 If more than one file still remains, Gripsack refuses and asks. It never picks at random:
 
@@ -133,6 +137,8 @@ grip run -e cpp -- cmake -B build
 | `[environments.NAME.files]`, `[environments.NAME.hooks]` | Home only. Further files and hooks, deployed by `grip apply NAME` |
 | `[environments.NAME.mirrors]` | Home only. [Mirrors](#mirrors): URL prefixes to download from somewhere else |
 | `extends = ["A", "B"]` in `[environments.NAME]` | NAME also has everything the environments A and B have. See [Layers](#layers) |
+| `glibc = "2.39"` in `[environments.NAME]` | 1.1. The glibc of the machines that apply NAME. See [Choosing a release file](#choosing-a-release-file) |
+| `bin = "DIR"` in `[environments.NAME]` | Home only, 1.1. Where NAME's commands are linked instead of `~/.local/bin`. See [Home settings](#home-settings) |
 | A directory `home.NAME/` beside `home/` | Home only. [Files laid over `home/`](#files) when NAME is applied |
 
 The name `default` is reserved. It means the top-level tables, as in `grip apply default` and `-e default`, and `[environments.default]` is an error.
@@ -168,6 +174,7 @@ The layers of an environment are the default, then the environments in its `exte
 | Variables, hooks, mirrors | Variable name, hook name, URL prefix | The later layer wins |
 | Files under `home/` and `home.NAME/` | Path under `~` | The later layer's content wins. The mode stays what `[files]` says |
 | `[files]` entries | Destination | The later layer's entry wins, as a whole |
+| The command directory and the glibc (1.1) | `bin`, `glibc` | The later layer wins; `[home] bin` and `[defaults] glibc` are the default's |
 
 A layer adds or replaces. It never removes: what one machine must not have goes in a layer that the other machines extend. Layers are one level deep, so an environment named in `extends` cannot have an `extends` of its own. `extends` also counts for `-e NAME`.
 
@@ -213,6 +220,7 @@ The key is the destination, `~/…` or an absolute path, so TOML itself rejects 
 | `"block"` | One marked section of a file that others also write | `~/.bashrc`, `~/.profile` |
 | `{ link = "PATH" }`, `{ copy = "PATH" }`, `{ block = "PATH" }` | The same, from a file or tree elsewhere in the workspace. Trees take `exclude = ["GLOB"]` | Sources outside `home/`, destinations outside `~` |
 | `{ tool = "NAME" }`, optionally with `path = "GLOB"` | A link to a tool's tree, or to the one file or directory the glob matches | Plugins and libraries |
+| `{ symlink = "/PATH" }` (1.1) | A link to an absolute path Gripsack does not manage. The target is never read and may be missing; `grip doctor` warns when it is (`W0517`). A target inside the state directory, or the link itself, is refused (`E0516`) | A vendor's program, such as `/opt/corp/bin/clangd` |
 
 The mode is never guessed, because it decides whether your edits survive. The executable bit comes from the source file; other permission bits are not managed.
 
@@ -240,6 +248,7 @@ Home only. A hook is a script in the workspace that runs after an apply. Reading
 |---|---|
 | `NAME = "SCRIPT"` | Run this script |
 | `NAME = { run = "SCRIPT", env = { … } }` | Run it with variables. A value is a literal string, or `{ tool = "NAME", path = "…" }` for a path inside a tool |
+| `NAME = { run = "SCRIPT", watch = ["GLOB", …] }` | 1.1. Also run it when a workspace file it reads changes: its bytes, or a matched file added, renamed or removed. Globs are relative to the workspace root and `.git` is never searched. A touch, a mode change or an unmatched file does not count, and a watched link is refused (`E0509`) |
 
 The first line of the script says where the interpreter comes from: `env` means the environment, an absolute path means the machine. The script is passed to the interpreter as an argument and need not be executable.
 
@@ -250,7 +259,7 @@ The first line of the script says where the interpreter comes from: `env` means 
 | `#!/ABSOLUTE/PATH`, optionally with one argument | That program of the machine, such as `/bin/bash`. Your distribution updating it makes no hook run again | `E0513` from `plan` and `apply` when the machine has no executable file there, before a generation is written |
 | Anything else: a relative path, `env` with an option or a second word | | `E0125` |
 
-A hook runs when it is due: it is new, its script, variables or tools changed, or it has not yet succeeded. Every apply and every rollback ends by running the hooks that are due, in name order, after the new generation is current, and so does an interrupted apply that the next command finishes. The first apply to a home, and an apply that repairs destinations, runs every hook. A failing hook is reported (`E0505`), does not undo the generation, and runs again at the next apply until it succeeds. So write a hook so that running it twice is harmless.
+A hook runs when it is due: it is new, its script, variables, tools or (1.1) watched files changed, or it has not yet succeeded. `grip plan --check` says when one is due. Every apply and every rollback ends by running the hooks that are due, in name order, after the new generation is current, and so does an interrupted apply that the next command finishes. The first apply to a home, and an apply that repairs destinations, runs every hook. A failing hook is reported (`E0505`), does not undo the generation, and runs again at the next apply until it succeeds. So write a hook so that running it twice is harmless.
 
 A hook sees `HOME`, the environment's commands on `PATH` before `/usr/bin:/bin`, the variables of `[env]` and its own.
 
@@ -284,6 +293,7 @@ To find out who owns a destination in 1.0, use `grip status "$HOME/.config/nvim/
 |---|---|---|
 | `keep_generations` | How many generations are kept. `grip apply` prunes beyond it | `5` |
 | `exclude` | Globs under `home/` and every `home.NAME/` that are not deployed | None |
+| `bin` | 1.1. The directory the commands are linked into, for a machine whose `PATH` lacks `~/.local/bin`. Nothing else in it is touched, and a program of yours at a command's path is refused until `--take-over`. Switching environments and rolling back move the links. An environment's own `bin` wins | `~/.local/bin` |
 
 Download, archive and concurrency limits are not in the file, because a cloned project must not be able to raise them. They are `GRIPSACK_*` environment variables.
 
