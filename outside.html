@@ -173,6 +173,16 @@ grip<span class="w"> </span>check</code></pre></figure>
 <td>Links it</td>
 </tr>
 <tr>
+<td>A program installed outside Gripsack, such as a vendor's <code>clangd</code></td>
+<td><code>{ symlink = "/opt/…" }</code> in <a href="/reference.html#files"><code>[files]</code></a> (1.1)</td>
+<td>Links to it and rolls the link back. Never reads the target</td>
+</tr>
+<tr>
+<td>Settings merged into a file the application rewrites</td>
+<td>A hook that merges them, with <a href="/reference.html#hooks"><code>watch</code></a> on its inputs (1.1)</td>
+<td>Runs it again when an input changes</td>
+</tr>
+<tr>
 <td>Secrets</td>
 <td><code>age</code>, <code>sops</code>, <code>pass</code> or a vault, called from a hook</td>
 <td>Runs the hook. No secret enters the repository or the store</td>
@@ -219,7 +229,7 @@ grip<span class="w"> </span>check</code></pre></figure>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
   </nav>
-  <p>Gripsack 1.0 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+  <p>Gripsack 1.1 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
 </footer>
 </body>
 </html>

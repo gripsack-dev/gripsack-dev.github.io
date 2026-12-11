@@ -146,7 +146,11 @@
 <span class="n">bwa</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">conda</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bwa"</span><span class="p">,</span><span class="w"> </span><span class="n">channels</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"conda-forge"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bioconda"</span><span class="p">],</span><span class="w"> </span><span class="n">glibc</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"2.28"</span><span class="w"> </span><span class="p">}</span>
 <span class="n">python</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">conda</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"python"</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"3.13"</span><span class="p">,</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"ipython"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pytest"</span><span class="p">],</span><span class="w"> </span><span class="n">bin</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span>
 <span class="w">  </span><span class="s2">"python"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ipython"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pytest"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">py</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bin/python"</span><span class="w"> </span><span class="p">},</span>
-<span class="p">]</span><span class="w"> </span><span class="p">}</span></code></pre></figure>
+<span class="p">]</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">[tools.fonts.url]</span><span class="w">                           </span><span class="c1"># 1.1: one tool from several downloads</span>
+<span class="s2">"MartianMono-Regular.ttf"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://github.com/evilmartians/mono/releases/download/v2.1.0/MartianMono-Regular.ttf"</span>
+<span class="s2">"MartianMono-Bold.ttf"</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://github.com/evilmartians/mono/releases/download/v2.1.0/MartianMono-Bold.ttf"</span></code></pre></figure>
 <div class="table"><table>
 <thead>
 <tr>
@@ -231,10 +235,11 @@
 <tr>
 <td><code>glibc</code></td>
 <td>The glibc the tool is locked for, for a lock shared with older machines. A Conda tool is solved for it; a GitHub or URL download that needs more is refused (<code>E0224</code>). Not for <code>git:</code> and <code>path:</code></td>
-<td><code>[defaults] glibc</code>, else the glibc of the machine that locks</td>
+<td>The least glibc of the environments that contain the tool (1.1; see <a href="#choosing-a-release-file">Choosing a release file</a>), else <code>[defaults] glibc</code>, else the glibc of the machine that locks</td>
 </tr>
 </tbody>
 </table></div>
+<p><strong>A tool made of parts</strong> (1.1). <code>url</code> also takes a table from a path in the tool's tree to an <code>https</code> URL, as <code>fonts</code> above: eight font weights or a set of Typst packages become one tool and one line in <code>[files]</code>. A bare file is stored at its path and an archive is unpacked under it. The lock pins each part's SHA-256 and the digest of the assembled tree, and every part is checked before it is unpacked. Two paths that are equal or nested, ignoring case, are refused (<code>E0129</code>). No command is guessed for such a tool: only <code>bin</code> names them. <code>grip update fonts</code> prints one line per part whose bytes moved. A string <code>url</code> is unchanged.</p>
 <p>A Conda tool is one solve and one prefix. Libraries that must import each other go in one tool's <code>with</code>. Two Conda tools are isolated from each other, as two <code>pipx</code> installs are.</p>
 <p>Locking solves a Conda tool with the Conda helper, a small program that only solves and downloads. It is not installed with <code>grip</code>: the first solve fetches the helper of your <code>grip</code> release, through the <a href="#mirrors">mirrors</a>, and checks it against the digest <code>grip</code> pins. <code>GRIPSACK_CONDA_HELPER</code> names one you placed yourself. Gripsack checks every package against the lock, keeps each once in the store and builds the tool's prefix from them by hard link, so two tools that share a package share its files.</p>
 <p>Package scripts are never run: not the activation scripts, not the post-link scripts. Locking names the packages that carry one (<code>W0308</code>). <code>CONDA_PREFIX</code> is not set, so a tool that needs a variable gets it from <code>[env]</code>.</p>
@@ -272,7 +277,7 @@
 </tbody>
 </table></div>
 <h2 id="choosing-a-release-file">Choosing a release file</h2>
-<p>A GitHub release usually carries many files. Gripsack keeps those for Linux x86_64 (<code>x86_64</code>, <code>amd64</code>, <code>x64</code>) and drops checksums, signatures, SBOMs, source archives and distribution packages. From what is left it prefers a musl or static build, then an archive over a bare binary.</p>
+<p>A GitHub release usually carries many files. Gripsack keeps those for Linux x86_64 (<code>x86_64</code>, <code>amd64</code>, <code>x64</code> and, from 1.1, <code>64-bit</code>) and drops checksums, signatures, SBOMs, source archives and distribution packages. From what is left it prefers a musl or static build, then an archive over a bare binary.</p>
 <p>Three things decide the choice, in this order:</p>
 <ol>
 <li><strong>The tool's <code>asset</code></strong>, an exact name or a glob such as <code>"fish-static-amd64-*.tar.xz"</code>. A glob survives version bumps. Matching no file, or more than one, fails the lock and lists the candidates.</li>
@@ -283,6 +288,7 @@
 <span class="n">libc</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"gnu"</span><span class="w">                                </span><span class="c1"># prefer glibc builds</span>
 <span class="n">glibc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"2.28"</span><span class="w">                               </span><span class="c1"># lock for machines this old</span></code></pre></figure>
 <p><code>[defaults] glibc</code> is the glibc the lock is made for, whichever machine locks it, so a laptop can lock for an older server. A tool's own <code>glibc</code> overrides it. A release file that needs a newer glibc is refused when it is locked (<code>E0224</code>), and <code>grip check</code> reports, offline, every locked tool that needs more than the glibc stated for it. Lowering the value therefore names every tool that has to change. Without it, the glibc of the machine that locks decides.</p>
+<p>From 1.1 an environment can state the glibc of its own machines, <code>glibc = "2.39"</code> in <code>[environments.laptop]</code>, so the tools only the laptop has need not repeat it one by one. A tool is held to its own <code>glibc</code>, else to the least glibc of the environments that contain it, so <code>grip check</code> still names every tool the oldest machine would run. When <code>check</code> refuses, its help names the line to change: the tool's, <code>[environments.NAME]</code> or <code>[defaults]</code>. A file that states no environment <code>glibc</code> locks exactly as in 1.0.</p>
 <p>If more than one file still remains, Gripsack refuses and asks. It never picks at random:</p>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Example"><code class="language-text">error[E0211]: 3 release assets of `fish` fit linux x86_64 and none is preferred
  --&gt; gripsack.toml:2:8
@@ -311,6 +317,7 @@
 <span class="n">CMAKE_GENERATOR</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Ninja"</span></code></pre></figure>
 <figure class="code"><pre tabindex="0" role="region" aria-label="Commands"><code class="language-sh">grip<span class="w"> </span>shell<span class="w"> </span>-e<span class="w"> </span>cpp
 grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span>cpp<span class="w"> </span>--<span class="w"> </span>cmake<span class="w"> </span>-B<span class="w"> </span>build</code></pre></figure>
+<p><strong>CMake with direnv.</strong> After updating a project's compiler or libraries, configure affected build directories again (<code>cmake -B build --fresh</code> with CMake 3.24 or later, or configure a new directory) and reload clangd's compilation database. CMake can cache an absolute path to the old compiler in both <code>CMakeCache.txt</code> and <code>compile_commands.json</code>. An <code>.envrc</code> that watches <code>gripsack.lock</code> and launches the new environment replaces the project's last-prepared root at the next prompt. <code>grip gc</code> can then collect the old compiler even though those files still name it. A build directory is not a GC root. Gripsack does not delete or rewrite it.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -338,6 +345,14 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <tr>
 <td><code>extends = ["A", "B"]</code> in <code>[environments.NAME]</code></td>
 <td>NAME also has everything the environments A and B have. See <a href="#layers">Layers</a></td>
+</tr>
+<tr>
+<td><code>glibc = "2.39"</code> in <code>[environments.NAME]</code></td>
+<td>1.1. The glibc of the machines that apply NAME. See <a href="#choosing-a-release-file">Choosing a release file</a></td>
+</tr>
+<tr>
+<td><code>bin = "DIR"</code> in <code>[environments.NAME]</code></td>
+<td>Home only, 1.1. Where NAME's commands are linked instead of <code>~/.local/bin</code>. See <a href="#home-settings">Home settings</a></td>
 </tr>
 <tr>
 <td>A directory <code>home.NAME/</code> beside <code>home/</code></td>
@@ -415,6 +430,11 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <td>Destination</td>
 <td>The later layer's entry wins, as a whole</td>
 </tr>
+<tr>
+<td>The command directory and the glibc (1.1)</td>
+<td><code>bin</code>, <code>glibc</code></td>
+<td>The later layer wins; <code>[home] bin</code> and <code>[defaults] glibc</code> are the default's</td>
+</tr>
 </tbody>
 </table></div>
 <p>A layer adds or replaces. It never removes: what one machine must not have goes in a layer that the other machines extend. Layers are one level deep, so an environment named in <code>extends</code> cannot have an <code>extends</code> of its own. <code>extends</code> also counts for <code>-e NAME</code>.</p>
@@ -483,12 +503,14 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <h2 id="files">Files</h2>
 <p>Home only. Every regular file under <code>home/</code> in the workspace is deployed as a link at the same path under <code>~</code>: <code>home/.config/nvim/init.lua</code> becomes <code>~/.config/nvim/init.lua</code> without a line in the file. Directories are created as needed and never owned. <code>[files]</code> holds only the exceptions:</p>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[files]</span><span class="w">                                     </span><span class="c1"># home/ covers every other destination</span>
-<span class="s2">"~/.config/git/config"</span><span class="w">            </span><span class="o">=</span><span class="w"> </span><span class="s2">"copy"</span>
-<span class="s2">"~/.bashrc"</span><span class="w">                       </span><span class="o">=</span><span class="w"> </span><span class="s2">"block"</span>
-<span class="s2">"~/.profile"</span><span class="w">                      </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">block</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"shell/profile.sh"</span><span class="w"> </span><span class="p">}</span>
-<span class="s2">"~/.config/fish"</span><span class="w">                  </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"configs/fish"</span><span class="p">,</span><span class="w"> </span><span class="n">exclude</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"*.bak"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
-<span class="s2">"~/.config/tmux/plugins/tpm"</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"tpm"</span><span class="w"> </span><span class="p">}</span>
-<span class="s2">"~/.local/lib/bash/libflyline.so"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"flyline"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"libflyline.so.*"</span><span class="w"> </span><span class="p">}</span></code></pre></figure>
+<span class="s2">"~/.config/git/config"</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="s2">"copy"</span>
+<span class="s2">"~/.bashrc"</span><span class="w">                         </span><span class="o">=</span><span class="w"> </span><span class="s2">"block"</span>
+<span class="s2">"~/.profile"</span><span class="w">                        </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">block</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"shell/profile.sh"</span><span class="w"> </span><span class="p">}</span>
+<span class="s2">"~/.config/fish"</span><span class="w">                    </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"configs/fish"</span><span class="p">,</span><span class="w"> </span><span class="n">exclude</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"*.bak"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="s2">"~/.config/tmux/plugins/tpm"</span><span class="w">        </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"tpm"</span><span class="w"> </span><span class="p">}</span>
+<span class="s2">"~/.local/lib/bash/libflyline.so"</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"flyline"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"libflyline.so.*"</span><span class="w"> </span><span class="p">}</span>
+<span class="s2">"~/.local/share/fonts/martian-mono"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"fonts"</span><span class="w"> </span><span class="p">}</span>
+<span class="s2">"~/.local/bin/clangd"</span><span class="w">               </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">symlink</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"/opt/corp/bin/clangd"</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1"># 1.1</span></code></pre></figure>
 <p>The key is the destination, <code>~/…</code> or an absolute path, so TOML itself rejects a destination written twice.</p>
 <div class="table"><table>
 <thead>
@@ -524,17 +546,26 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <td>A link to a tool's tree, or to the one file or directory the glob matches</td>
 <td>Plugins and libraries</td>
 </tr>
+<tr>
+<td><code>{ symlink = "/PATH" }</code> (1.1)</td>
+<td>A link to an absolute path Gripsack does not manage. The target is never read and may be missing; <code>grip doctor</code> warns when it is (<code>W0517</code>). A target inside the state directory, or the link itself, is refused (<code>E0516</code>)</td>
+<td>A vendor's program, such as <code>/opt/corp/bin/clangd</code></td>
+</tr>
 </tbody>
 </table></div>
 <p>The mode is never guessed, because it decides whether your edits survive. The executable bit comes from the source file; other permission bits are not managed.</p>
 <p>A directory <code>home.NAME/</code> beside <code>home/</code> holds the files of environment NAME, by the same rule. It is deployed only when NAME is a <a href="#layers">layer</a> of the applied environment, laid over <code>home/</code>: a file at the same path replaces the content, and the destination keeps the mode <code>[files]</code> gives it. So <code>"~/.bashrc" = "block"</code> is written once, and <code>home.work/.bashrc</code> changes only what the block holds at work. A <code>home.NAME/</code> without an environment NAME in the file is not deployed, and <code>grip check</code> warns about it.</p>
 <p>A file holds at most one Gripsack block, and its marker is always <code>gripsack</code>, whichever environment is applied. Switching environments rewrites the block in place. When several layers add to one shell profile, let the block source a directory of snippets, such as <code>~/.config/shell/rc.d/*.sh</code>, and give each layer a file in it.</p>
 <p>Gripsack writes a destination only when it is absent, still holds what Gripsack put there, or already holds the same bytes. An edited copy is left alone and reported. Any other file is refused unless <code>--take-over</code> names it. A bare <code>--take-over</code>, written after the environment's name, consents for every refused destination of the plan. A file that is taken over is kept, and comes back when you roll back or stop managing the path. <a href="#how-apply-works">How apply works</a> gives the exact rule.</p>
+<h3 id="running-as-root">Running as root</h3>
+<p>A deployed link points into the store; it is not a separate copy. Read-only modes protect against ordinary writes, not writes by root. For example, when <code>fc-cache</code> writes a <code>.uuid</code> through a linked font directory, it changes the store tree for every generation that uses it.</p>
+<p>Run <code>grip doctor --store</code> after running cache writers such as fontconfig, pip or npm as root. A clean <code>apply</code> or <code>status</code> is not an integrity check. Prefer a <code>copy</code> for a workspace file that a consumer modifies. For a linked tool directory, direct the program's cache elsewhere or give it a writable copy outside the store.</p>
 <h2 id="hooks">Hooks</h2>
 <p>Home only. A hook is a script in the workspace that runs after an apply. Reading <code>gripsack.toml</code> never executes anything; the script is an ordinary file.</p>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[hooks]</span>
 <span class="n">fonts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hooks/fonts.sh"</span>
-<span class="n">cache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">run</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"hooks/bat-cache.bash"</span><span class="p">,</span><span class="w"> </span><span class="n">env</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">BAT</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bat"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bat"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span></code></pre></figure>
+<span class="n">cache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">run</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"hooks/bat-cache.bash"</span><span class="p">,</span><span class="w"> </span><span class="n">env</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">BAT</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">tool</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bat"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"bat"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="n">code</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">run</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"hooks/code-settings.sh"</span><span class="p">,</span><span class="w"> </span><span class="n">watch</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"vscode/*.json"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w">       </span><span class="c1"># 1.1</span></code></pre></figure>
 <figure class="code"><figcaption>hooks/bat-cache.bash</figcaption><pre tabindex="0" role="region" aria-label="hooks/bat-cache.bash"><code class="language-bash"><span class="ch">#!/usr/bin/env bash</span>
 <span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
 <span class="s2">"</span><span class="nv">$BAT</span><span class="s2">"</span><span class="w"> </span>cache<span class="w"> </span>--build</code></pre></figure>
@@ -553,6 +584,10 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <tr>
 <td><code>NAME = { run = "SCRIPT", env = { … } }</code></td>
 <td>Run it with variables. A value is a literal string, or <code>{ tool = "NAME", path = "…" }</code> for a path inside a tool</td>
+</tr>
+<tr>
+<td><code>NAME = { run = "SCRIPT", watch = ["GLOB", …] }</code></td>
+<td>1.1. Also run it when a workspace file it reads changes: its bytes, or a matched file added, renamed or removed. Globs are relative to the workspace root and <code>.git</code> is never searched. A touch, a mode change or an unmatched file does not count, and a watched link is refused (<code>E0509</code>)</td>
 </tr>
 </tbody>
 </table></div>
@@ -588,7 +623,7 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 </tbody>
 </table></div>
-<p>A hook runs when it is due: it is new, its script, variables or tools changed, or it has not yet succeeded. Every apply and every rollback ends by running the hooks that are due, in name order, after the new generation is current, and so does an interrupted apply that the next command finishes. The first apply to a home, and an apply that repairs destinations, runs every hook. A failing hook is reported (<code>E0505</code>), does not undo the generation, and runs again at the next apply until it succeeds. So write a hook so that running it twice is harmless.</p>
+<p>A hook runs when it is due: it is new, its script, variables, tools or (1.1) watched files changed, or it has not yet succeeded. <code>grip plan --check</code> says when one is due. Every apply and every rollback ends by running the hooks that are due, in name order, after the new generation is current, and so does an interrupted apply that the next command finishes. The first apply to a home, and an apply that repairs destinations, runs every hook. A failing hook is reported (<code>E0505</code>), does not undo the generation, and runs again at the next apply until it succeeds. So write a hook so that running it twice is harmless.</p>
 <p>A hook sees <code>HOME</code>, the environment's commands on <code>PATH</code> before <code>/usr/bin:/bin</code>, the variables of <code>[env]</code> and its own.</p>
 <h3 id="verify-after-apply">Verify after apply</h3>
 <p>Keep post-apply tests in your task runner, not in a <code>[checks]</code> table. For example, if your home workspace ships <code>home/.config/nvim/init.lua</code>, put this <code>justfile</code> beside <code>gripsack.toml</code>:</p>
@@ -604,7 +639,8 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 <h2 id="home-settings">Home settings</h2>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[home]</span>
 <span class="n">keep_generations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">20</span>
-<span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"**/README.md"</span><span class="p">]</span></code></pre></figure>
+<span class="n">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"**/README.md"</span><span class="p">]</span>
+<span class="n">bin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/bin"</span><span class="w">                                </span><span class="c1"># 1.1: commands here, not in ~/.local/bin</span></code></pre></figure>
 <div class="table"><table>
 <thead>
 <tr>
@@ -623,6 +659,11 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 <td><code>exclude</code></td>
 <td>Globs under <code>home/</code> and every <code>home.NAME/</code> that are not deployed</td>
 <td>None</td>
+</tr>
+<tr>
+<td><code>bin</code></td>
+<td>1.1. The directory the commands are linked into, for a machine whose <code>PATH</code> lacks <code>~/.local/bin</code>. Nothing else in it is touched, and a program of yours at a command's path is refused until <code>--take-over</code>. Switching environments and rolling back move the links. An environment's own <code>bin</code> wins</td>
+<td><code>~/.local/bin</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -1034,7 +1075,7 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
   </nav>
-  <p>Gripsack 1.0 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+  <p>Gripsack 1.1 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
 </footer>
 </body>
 </html>
