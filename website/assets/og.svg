@@ -3,42 +3,42 @@
        1200x627; the mark is icon.svg in the light theme's colours. -->
   <defs>
     <g id="mark" fill="none">
-      <path d="M20 24V14a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v10" stroke="#8f5a33" stroke-width="6"/>
-      <path d="M20 24H8v32h12M44 24h12v32H44" stroke="#18765b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="26" y="34" width="12" height="12" rx="3" fill="#8f5a33"/>
+      <path d="M20 24V14a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v10" stroke="#B85C2A" stroke-width="6"/>
+      <path d="M20 24H8v32h12M44 24h12v32H44" stroke="#1F3A2E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="26" y="34" width="12" height="12" rx="3" fill="#B85C2A"/>
     </g>
   </defs>
-  <rect width="1200" height="627" fill="#f8f8f3"/>
+  <rect width="1200" height="627" fill="#F7F4ED"/>
 
   <!-- brand row -->
   <use href="#mark" transform="translate(84 54) scale(.875)"/>
-  <text x="154" y="96" font-size="34" font-weight="700" letter-spacing="-1.4" fill="#20362d">gripsack</text>
-  <text x="1116" y="94" text-anchor="end" font-size="20" font-family="DejaVu Sans Mono, ui-monospace, monospace" fill="#4c5f55">gripsack.dev</text>
-  <path d="M84 142H1116" stroke="#a9b8a8" stroke-width="1.500" stroke-dasharray="5 5"/>
+  <text x="154" y="96" font-size="34" font-weight="700" letter-spacing="-1.4" fill="#1D2320">gripsack</text>
+  <text x="1116" y="94" text-anchor="end" font-size="20" font-family="DejaVu Sans Mono, ui-monospace, monospace" fill="#565E57">gripsack.dev</text>
+  <path d="M84 142H1116" stroke="#C9C6BE" stroke-width="1.500" stroke-dasharray="5 5"/>
 
   <!-- headline, as on the landing page -->
-  <text x="84" y="200" font-size="18" font-weight="700" letter-spacing="2.200" font-family="DejaVu Sans Mono, ui-monospace, monospace" fill="#18765b">PINNED TOOLS · ENVIRONMENTS · OWNED FILES</text>
-  <g font-size="58" font-weight="700" letter-spacing="-2.600" fill="#20362d">
+  <text x="84" y="200" font-size="18" font-weight="700" letter-spacing="2.200" font-family="DejaVu Sans Mono, ui-monospace, monospace" fill="#9A4A1E">PINNED TOOLS · ENVIRONMENTS · OWNED FILES</text>
+  <g font-size="58" font-weight="700" letter-spacing="-2.600" fill="#1D2320">
     <text x="82" y="278">Your tools,</text>
     <text x="82" y="342">environments</text>
     <text x="82" y="406">and dotfiles in</text>
-    <text x="82" y="470" fill="#18765b">one TOML file.</text>
+    <text x="82" y="470" fill="#9A4A1E">one TOML file.</text>
   </g>
 
   <!-- plan, apply, go back -->
-  <g font-size="18" font-family="DejaVu Sans Mono, ui-monospace, monospace" fill="#20362d">
-    <rect x="84" y="512" width="176" height="50" rx="8" fill="#eff1e9"/>
-    <text x="102" y="543"><tspan fill="#8f5a33">$ </tspan>grip plan</text>
-    <rect x="276" y="512" width="188" height="50" rx="8" fill="#eff1e9"/>
-    <text x="294" y="543"><tspan fill="#8f5a33">$ </tspan>grip apply</text>
-    <rect x="480" y="512" width="220" height="50" rx="8" fill="#eff1e9"/>
-    <text x="498" y="543"><tspan fill="#8f5a33">$ </tspan>grip rollback</text>
+  <g font-size="18" font-family="DejaVu Sans Mono, ui-monospace, monospace" fill="#1D2320">
+    <rect x="84" y="512" width="176" height="50" rx="8" fill="#EFEBE1"/>
+    <text x="102" y="543"><tspan fill="#B85C2A">$ </tspan>grip plan</text>
+    <rect x="276" y="512" width="188" height="50" rx="8" fill="#EFEBE1"/>
+    <text x="294" y="543"><tspan fill="#B85C2A">$ </tspan>grip apply</text>
+    <rect x="480" y="512" width="220" height="50" rx="8" fill="#EFEBE1"/>
+    <text x="498" y="543"><tspan fill="#B85C2A">$ </tspan>grip rollback</text>
   </g>
 
   <!-- the mark, framed like the file on the landing page -->
-  <rect x="760" y="186" width="356" height="376" rx="18" fill="none" stroke="#8f5a33" stroke-width="1.500" stroke-dasharray="5 5"/>
-  <rect x="770" y="196" width="336" height="356" rx="12" fill="#fdfdf9" stroke="#dce1d6" stroke-width="1.500"/>
-  <path d="M770 240H1106" stroke="#dce1d6" stroke-width="1.500"/>
-  <text x="790" y="225" font-size="17" font-family="DejaVu Sans Mono, ui-monospace, monospace" fill="#4c5f55">gripsack.toml</text>
+  <rect x="760" y="186" width="356" height="376" rx="18" fill="none" stroke="#B85C2A" stroke-width="1.500" stroke-dasharray="5 5"/>
+  <rect x="770" y="196" width="336" height="356" rx="12" fill="#FDFBF6" stroke="#DDD9CF" stroke-width="1.500"/>
+  <path d="M770 240H1106" stroke="#DDD9CF" stroke-width="1.500"/>
+  <text x="790" y="225" font-size="17" font-family="DejaVu Sans Mono, ui-monospace, monospace" fill="#565E57">gripsack.toml</text>
   <use href="#mark" transform="translate(826 284) scale(3.500)"/>
 </svg>
