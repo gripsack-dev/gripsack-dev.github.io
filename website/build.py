@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Render the Gripsack site into public/: static HTML and one stylesheet.
 
-The only script is THEME, a few inline lines for the light/dark/system switch;
-without JavaScript the switch is hidden and the pages follow the system setting.
+The theme switch and the install command's copy button are progressive
+enhancements. Without JavaScript, pages follow the system setting.
 
-    uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v0.63.0
+    uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v1.1.2
     python3 -m http.server 8000 --directory public
     python3 website/publish.py
 
@@ -15,7 +15,7 @@ site says so on every page and in its install sections; build from the
 core-v1.0.0 tag and those notices disappear.
 
 Where things live:
-  pages/index.html   landing page body
+  pages/index.html   landing page body; {{suitcase}} inlines pages/suitcase.svg for theme colours
   pages/*.md         start, reference, outside, 404
   examples/          every TOML example and companion file shown on the site
   assets/            site.css, icon.svg (favicon, and inlined as the header mark so it
@@ -77,7 +77,7 @@ PAGES = {
     "index": ("pages/index.html", ""),
     "start": ("pages/start.md", "Get started"),
     "reference": ("pages/reference.md", "Reference"),
-    "outside": ("pages/outside.md", "Outside Gripsack"),
+    "outside": ("pages/outside.md", "Recipes"),
     "404": ("pages/404.md", ""),
 }
 LANGUAGES = {".toml": "toml", ".lock": "toml", ".sh": "bash", ".bash": "bash", ".bashrc": "bash",
@@ -303,6 +303,7 @@ def build(released: str, installer: bytes) -> None:
             heading = re.search(r"<h1[^>]*>(.*?)</h1>", body).group(1)
             title = re.sub(r"<[^>]+>", "", heading) + " · Gripsack"
         else:
+            text = text.replace("{{suitcase}}", (SRC / "pages/suitcase.svg").read_text().strip())
             body, title = DIRECTIVE.sub(example, text), f"Gripsack: {TAGLINE}"
         unresolved = re.search(r"\{\{[#/]?[a-z]+[^}]*\}\}", body)
         assert not unresolved, f"{source}: unresolved {unresolved.group()}"

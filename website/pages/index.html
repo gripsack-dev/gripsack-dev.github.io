@@ -1,106 +1,104 @@
-<section class="hero">
+<section class="hero" aria-labelledby="title">
+  <p class="eyebrow">Gripsack {{version}} · Alpha</p>
+  {{suitcase}}
+  <h1 id="title">Your tools.<br>Your dotfiles.<br><em>One TOML file.</em></h1>
+  <p class="lede">Pin your tools in <code>gripsack.toml</code>. Open a project shell with the same versions on every machine, or set up a home directory you can roll back.</p>
+  <div class="actions">
+    <a class="button" href="/start.html">Get started <span aria-hidden="true">→</span></a>
+    <span>Linux x86_64 and WSL2</span>
+  </div>
+  <div id="install">
+    <div class="install-line">
+      <code id="command">curl -fsSL https://gripsack.dev/install.sh | sh</code>
+      <button type="button" hidden aria-live="polite">Copy</button>
+    </div>
+    <p>The <a href="/install.sh">installer</a> checks the SHA-256 and puts <code>grip</code> in <code>~/.local/bin</code>. No root required.</p>
+  </div>
+</section>
+
+<nav class="workflow" aria-label="Home setup walkthrough">
+  <a href="/start.html#make-a-home">grip init --home</a>
+  <a href="/start.html#add-tools">grip lock</a>
+  <a href="/start.html#plan-then-apply">grip plan</a>
+  <a href="/start.html#plan-then-apply">grip apply</a>
+  <a href="/start.html#change-something-and-go-back">grip rollback</a>
+</nav>
+
+<section class="spread" aria-labelledby="how">
   <div>
-    <p class="eyebrow">Gripsack {{version}} · Linux x86_64 and WSL2 · alpha</p>
-    <h1>Your tools, environments and dotfiles in <em>one TOML file.</em></h1>
-    <p class="lede">One line names a tool. <code>gripsack.lock</code> pins it, byte for byte. Put the file in a repository and <code>grip shell</code> opens a shell with the project's tools. Put it in your dotfiles and <code>grip apply</code> sets up your home directory, as a generation you can roll back.</p>
-    <p class="cta"><a class="button" href="/start.html">Get started</a><a href="/reference.html">Reference</a><a href="#install">Install</a></p>
-{{file landing.sh}}
+    <p class="eyebrow">At home</p>
+    <h2 id="how">Set up a new machine.</h2>
+    <p>List your tools in <code>gripsack.toml</code> and put your dotfiles under <code>home/</code>. Run <code>grip lock</code> once, then commit the file and its lock alongside your dotfiles.</p>
+    <p>On the next machine, <code>grip apply</code> puts the pinned tools on your <code>PATH</code> and links your files into place.</p>
+    <a href="/start.html#make-a-home">Build a home step by step <span aria-hidden="true">→</span></a>
   </div>
-  <div class="hero-file">
 {{toml dotfiles/gripsack.toml}}
-    <p><strong>A home, complete.</strong> Three tools on your <code>PATH</code>, one variable, and every file under <code>home/</code> linked into place. <a href="/start.html">Build it step by step</a></p>
+</section>
+
+<section class="spread" aria-labelledby="project">
+  <div>
+    <p class="eyebrow">In a project</p>
+    <h2 id="project">Share a development shell.</h2>
+    <p>Keep a separate file and lock in the repository. Anyone who clones it can run <code>grip shell</code> to get the same Python, Ruff and just, without switching the tools in their home directory.</p>
+    <p>For a single command, use <code>grip run -- just test</code>.</p>
+    <a href="/start.html#a-project">Try a project shell <span aria-hidden="true">→</span></a>
+  </div>
 {{toml project/gripsack.toml}}
-    <p><strong>A project, complete.</strong> Anyone who clones the repository and runs <code>grip shell</code> gets the same tools. <a href="/start.html#a-project">See it run</a></p>
+</section>
+
+<section class="spread" aria-labelledby="safe">
+  <div>
+    <p class="eyebrow">Generations</p>
+    <h2 id="safe">See what changes.<br>Keep a way back.</h2>
+    <p>Each change to your home creates a numbered generation. By default, Gripsack keeps the last five.</p>
+    <a href="/reference.html#how-apply-works">How apply works <span aria-hidden="true">→</span></a>
   </div>
-</section>
-
-<section aria-labelledby="how">
-  <p class="eyebrow">How it works</p>
-  <h2 id="how">Write a few lines. Lock. Use.</h2>
-  <p>The file says what you want and nothing the tool can find out by itself. There are no versions, platforms, archive layouts or checksums to type, and no includes, conditions or templates to debug. Reading the file never runs anything.</p>
-  <ol class="steps">
-    <li>
-      <h3>Write a few lines</h3>
-      <p>A tool is a name and where it comes from: a GitHub release, a Conda package, a Git repository, a URL or a directory. A file under <code>home/</code> needs no line at all.</p>
-      <code class="cmd line">ripgrep = "github:BurntSushi/ripgrep"</code>
-    </li>
-    <li>
-      <h3>Lock pins everything</h3>
-      <p>Gripsack picks the release file, finds the commands and reads what the binary needs from the machine, once. The version, URL and SHA-256 go into <code>gripsack.lock</code>. Commit both files.</p>
-      <code class="cmd">grip lock</code>
-    </li>
-    <li>
-      <h3>Apply it, or step into it</h3>
-      <p>At home, apply links the tools into <code>~/.local/bin</code> and your files into place. In a repository, shell and run use the project's tools and never write to your home.</p>
-      <code class="cmd">grip apply</code>
-      <code class="cmd">grip shell</code>
-    </li>
-  </ol>
-</section>
-
-<section aria-labelledby="safe">
-  <p class="eyebrow">Why it is safe to try</p>
-  <h2 id="safe">You can always go back, and nothing of yours is lost.</h2>
-  <p>Setting up a machine is usually a pile of commands nobody can replay. Here it is a file you can read, a change you can review first and a state you can return to.</p>
-  <div class="cards two">
-    <article>
-      <h3>Every apply is a generation</h3>
-      <p><code>grip plan</code> lists what would change in your home directory and changes nothing. <code>grip apply</code> then records the result as a numbered generation: these tools, these files. The last five are kept.</p>
-      <code class="cmd">grip plan</code>
-    </article>
-    <article>
-      <h3>Rollback is one step</h3>
-      <p>Your linked files and commands all point through one pointer to the current generation. Rolling back moves that pointer, so they switch together, at once. Nothing is downloaded or rebuilt.</p>
-      <code class="cmd">grip rollback</code>
-    </article>
-    <article>
-      <h3>Your edits are never destroyed</h3>
-      <p>Gripsack writes only where there is nothing, its own earlier work, or the very same content. A file it did not write stops the apply before anything changes. If you tell it to replace one, your version is kept and comes back when you roll back.</p>
-      <code class="cmd">grip apply --take-over ~/.vimrc</code>
-    </article>
-    <article>
-      <h3>Nothing moves by itself</h3>
-      <p>The lock names every download and its hash, so a colleague, CI and your next machine get the same bytes. A pin moves only when you run <code>grip update</code>, and it prints the old version and the new one.</p>
-      <code class="cmd">grip update ripgrep</code>
-    </article>
-  </div>
-  <ol class="gens" aria-label="Generations kept on disk">
-    <li>generation 1</li>
-    <li>generation 2</li>
-    <li class="current">generation 3 <span>current</span></li>
-  </ol>
-  <p>An apply that is interrupted finishes on the next command. Deleting Gripsack's own state loses the rollback history and nothing else: tools come back from the lock, files from your repository. <a href="/reference.html#how-apply-works">How apply works</a></p>
-</section>
-
-<section aria-labelledby="less">
-  <p class="eyebrow">Smaller on purpose</p>
-  <h2 id="less">The rest belongs to tools you already know.</h2>
-  <p>Gripsack pins tools, opens environments and places files. It does not run services, schedule jobs, run tasks, install Python packages or keep secrets. Each of those already has a tool that does it properly, and Gripsack pins that tool and places its files like any others.</p>
-  <dl class="swap">
-    <dt>Services</dt><dd>Docker Compose. A <code>compose.yaml</code> is a file under <code>home/</code>, or lives in the project.</dd>
-    <dt>Scheduled jobs</dt><dd>systemd user units: two <code>"copy"</code> files, and a hook that enables the timer.</dd>
-    <dt>Tasks</dt><dd>A <code>justfile</code> or <code>Makefile</code>, run as <code>grip run -- just test</code>.</dd>
-    <dt>PyPI packages</dt><dd><code>uv</code> or <code>pip</code>, inside the environment. Gripsack pins the interpreter.</dd>
-    <dt>Several machines</dt><dd>No conditions, no probing. Layers in the same file and a <code>home.work/</code> directory: <a href="/start.html#several-machines"><code>grip apply work</code></a>.</dd>
-    <dt>Secrets, system packages</dt><dd><code>sops</code> or <code>age</code>, and your distribution. Gripsack needs no root.</dd>
+  <dl class="rules">
+    <dt><code>grip plan</code></dt><dd>Preview changes without writing anything. If a file you already have conflicts with the plan, Gripsack stops unless you explicitly take it over.</dd>
+    <dt><code>grip apply</code></dt><dd>Switch linked files and commands together. If an apply is interrupted, the next apply finishes it first.</dd>
+    <dt><code>grip rollback</code></dt><dd>Return to the previous generation without downloading or rebuilding tools. Gripsack leaves your edits to managed copies alone.</dd>
+    <dt><code>grip update</code></dt><dd>Move the pins when you choose. The lock records the version, URL and SHA-256 of each download.</dd>
   </dl>
-  <p><a href="/outside.html">How to do each of these outside Gripsack</a></p>
 </section>
 
-<section aria-labelledby="install">
-  <p class="eyebrow">Install</p>
-  <h2 id="install">One static binary. No daemon, no root.</h2>
-{{#development}}
-  <p>The script downloads the latest release, {{released}}, checks its SHA-256 and puts <code>grip</code> in <code>~/.local/bin</code>:</p>
-{{/development}}
-{{#released}}
-  <p>The script downloads the latest release, checks its SHA-256 and puts <code>grip</code> in <code>~/.local/bin</code>:</p>
-{{/released}}
-  <figure class="code install"><pre tabindex="0" role="region" aria-label="Install command"><code>curl -fsSL https://gripsack.dev/install.sh | sh</code></pre></figure>
-{{#development}}
-  <p>Gripsack 1.1 is not released yet; what these pages mark <em>1.1</em> needs it. <a href="{{tracking}}">Plan and progress of 1.1</a> · <a href="{{repo}}/releases/tag/core-v{{released}}">Release {{released}} and checksums</a> · <a href="{{wiki}}/Changelog">Changelog</a></p>
-{{/development}}
-{{#released}}
-  <p><a href="/start.html">Get started</a> · <a href="{{repo}}/releases/tag/core-v{{released}}">Release {{released}} and checksums</a> · <a href="{{wiki}}/Changelog">Changelog</a></p>
-{{/released}}
+<section class="spread" aria-labelledby="less">
+  <div>
+    <p class="eyebrow">Outside Gripsack</p>
+    <h2 id="less">Keep the tools you know.</h2>
+    <p>Gripsack pins tools, opens environments and places files. It leaves the rest to the programs you already use.</p>
+    <a href="/outside.html">See the recipes <span aria-hidden="true">→</span></a>
+  </div>
+  <dl class="rules">
+    <dt>Services</dt><dd>Keep a <code>compose.yaml</code> in the project or under <code>home/</code> for Docker Compose.</dd>
+    <dt>Scheduled jobs</dt><dd>Copy systemd user units into place and enable the timer with a hook.</dd>
+    <dt>Tasks</dt><dd>Run a <code>justfile</code> or <code>Makefile</code> with the project’s tools.</dd>
+    <dt>Python packages</dt><dd>Use <code>uv</code> or <code>pip</code> inside the environment. Gripsack pins the interpreter.</dd>
+    <dt>Secrets</dt><dd>Keep secrets in <code>sops</code> or <code>age</code> and system packages with your distribution.</dd>
+  </dl>
 </section>
+
+<section class="closing" aria-labelledby="next">
+  <p class="eyebrow">Next steps</p>
+  <h2 id="next">One static binary. No daemon.</h2>
+  <p><a href="#install">Install Gripsack</a> · <a href="/start.html#several-machines">Set up several machines</a> · <a href="{{repo}}/releases/tag/core-v{{released}}">Release {{released}} and checksums</a></p>
+</section>
+
+<script>
+  const copy = document.querySelector('#install button');
+  const command = document.getElementById('command');
+  if (navigator.clipboard?.writeText) {
+    copy.hidden = false;
+    let reset;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(command.textContent);
+        copy.textContent = 'Copied';
+      } catch {
+        window.getSelection().selectAllChildren(command);
+        copy.textContent = 'Copy manually';
+      }
+      clearTimeout(reset);
+      reset = setTimeout(() => { copy.textContent = 'Copy'; }, 2500);
+    });
+  }
+</script>
