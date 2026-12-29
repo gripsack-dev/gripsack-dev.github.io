@@ -34,6 +34,8 @@ The same format is used in two places.
 
 Inside `grip shell`, `PATH` is the project's commands and then whatever it was before, which already contains `~/.local/bin`. A project tool shadows a home tool of the same name, and every other home tool stays available. Both use one store, so identical pins are kept once. There is exactly one home, and a project never writes to your home directory.
 
+Projects may opt into stable workspace links with top-level `tool_paths = true` (project-only; `E0134` in home): `grip sync`, `run`, and `shell` then maintain `.gripsack/tools/NAME` (or `.gripsack/environments/ENV/tools/NAME`) pointing atomically to every tool tree in the environment (including `bin = []` library tools) for CMake, Ninja, clangd, and editor configs.
+
 ## Tools
 
 A tool is a name and a source. The short form is one string; the table form adds keys.
@@ -113,9 +115,9 @@ The chosen file is recorded in the lock, and `grip plan` and `grip update` show 
 
 {{toml reference/gripsack.toml: env}}
 
-Values are literal strings. A leading `~/` is expanded. `PATH` is not allowed: commands reach the `PATH` through tools.
+Values are literal strings (a leading `~/` is expanded), typed tool paths `{ tool = "NAME" [, path = "GLOB"] }`, or non-empty colon-joined lists `[...]` mixing strings, `~/…` paths, and tool paths. `PATH` is not allowed (`E0123`): commands reach `PATH` through tools.
 
-In a project the variables are set for the shell or command `grip` starts. At home, `grip apply` writes them to `current/session/env.sh` and `env.fish` in the [state directory](#state), for your shell profile to source.
+In a project the variables are set for the shell or command `grip` starts, resolving tool paths to concrete store/prefix paths. At home, `grip apply` writes them to `current/session/env.sh` and `env.fish` in the [state directory](#state), routing tool-path values through `current/tools/NAME` so already-sourced shells follow `apply` and `rollback`.
 
 ## Environments
 
@@ -220,9 +222,9 @@ The key is the destination, `~/…` or an absolute path, so TOML itself rejects 
 | `"link"`, or no entry at all | A link to read-only content that follows the current generation | Configuration the application only reads |
 | `"copy"` | A real file. Later edits are detected and kept | Files the application rewrites |
 | `"block"` | One marked section of a file that others also write | `~/.bashrc`, `~/.profile` |
-| `{ link = "PATH" }`, `{ copy = "PATH" }`, `{ block = "PATH" }` | The same, from a file or tree elsewhere in the workspace. Trees take `exclude = ["GLOB"]` | Sources outside `home/`, destinations outside `~` |
-| `{ link = "DIR/", whole = true }` | One read-only symlink to a whole workspace directory tree in the store (optional `exclude = ["GLOB"]`; upgrades state `format` to `2`) | Plugin directories or script bundles whose sibling files must stay together |
-| `{ tool = "NAME" }`, optionally with `path = "GLOB"` | A link to a tool's tree, or to the one file or directory the glob matches | Plugins and libraries |
+| `{ link = "PATH" }`, `{ copy = "PATH" }`, `{ block = "PATH" }` | The same, from a file or tree elsewhere in the workspace. Trees take `exclude = ["GLOB"]`, unioned with shared `[files] exclude = ["GLOB"]` | Sources outside `home/`, destinations outside `~` |
+| `{ link = "DIR/", whole = true }` | One read-only symlink to a whole workspace directory tree in the store (optional `exclude = ["GLOB"]`, unioned with `[files] exclude`; upgrades state `format` to `2`) | Plugin directories or script bundles whose sibling files must stay together |
+| `{ tool = "NAME" }`, optionally `path = "GLOB"`, `as = "copy"`, `exclude = ["GLOB"]` | A link (`as = "link"`, default) or managed copy (`as = "copy"`) of a tool's tree or the single entry `path` matches | Plugins, libraries, and tool files whose directory a consumer writes beside |
 | `{ symlink = "/PATH" }` | A link to an absolute path Gripsack does not manage. The target is never read and may be missing; `grip doctor` warns when it is (`W0517`). A target inside the state directory, or the link itself, is refused (`E0516`) | A vendor's program, such as `/opt/corp/bin/clangd` |
 
 The mode is never guessed, because it decides whether your edits survive. The executable bit comes from the source file; other permission bits are not managed.
@@ -343,11 +345,11 @@ Names and meanings are fixed from 1.0.0. Later releases only add to this table.
 | `grip gc [--dry-run] [--keep N]` | Delete what nothing kept needs | 1.0.0 |
 | `grip doctor [--store] [--repair]` | Check the installation. `--store` re-hashes the store, `--repair` drops what is corrupt | 1.0.0 |
 | `grip self-update [--check]` | Replace `grip` with the latest release | 1.0.0 |
+| `grip add SPEC… [-e ENV] [--name NAME]` | Add or re-pin tools in `[tools]` or `[environments.ENV.tools]` without re-serialising `gripsack.toml`, complete the lock, and verify `{ tool, path }` references | 1.6.0 |
+| `grip remove NAME…` | Remove tool declarations and lock blocks, refusing tools still referenced by `[files]`, `[env]`, `[hooks]`, or launchers | 1.6.0 |
+| `grip adopt PATH [--copy] [-e ENV]` | Copy regular home files into `home/` (or `home.ENV/`), adding `"~/P" = "copy"` with `--copy`, without modifying `$HOME` or `$GRIPSACK_HOME` | 1.6.0 |
 | `grip env [-e ENV] [--shell SHELL] [--json]` | Print the environment for `eval` / `source` (`sh` or `fish`, read-only), or inspect `id`, `prepared` and `commands` as JSON | 1.5.0 |
 | `grip hook SHELL` | Shell activation (`bash`, `zsh` or `fish`): source home `[env]`, append `~/.local/bin` if absent, and switch prepared environments on `cd` | 1.5.0 |
-| `grip add SPEC… [-e ENV]` | Add tools to the file and the lock: `grip add github:sharkdp/bat` | Reserved (`E0701`) |
-| `grip remove NAME…` | Remove tools from the file and the lock | Reserved (`E0701`) |
-| `grip adopt PATH` | Bring an existing file of your home into `home/` and take it over | Reserved (`E0701`) |
 | `grip status`, per destination | Which deployed files have drifted | Planned |
 
 | Option | Meaning |
