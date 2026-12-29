@@ -131,6 +131,7 @@
 </tbody>
 </table></div>
 <p>Inside <code>grip shell</code>, <code>PATH</code> is the project's commands and then whatever it was before, which already contains <code>~/.local/bin</code>. A project tool shadows a home tool of the same name, and every other home tool stays available. Both use one store, so identical pins are kept once. There is exactly one home, and a project never writes to your home directory.</p>
+<p>Projects may opt into stable workspace links with top-level <code>tool_paths = true</code> (project-only; <code>E0134</code> in home): <code>grip sync</code>, <code>run</code>, and <code>shell</code> then maintain <code>.gripsack/tools/NAME</code> (or <code>.gripsack/environments/ENV/tools/NAME</code>) pointing atomically to every tool tree in the environment (including <code>bin = []</code> library tools) for CMake, Ninja, clangd, and editor configs.</p>
 <h2 id="tools">Tools</h2>
 <p>A tool is a name and a source. The short form is one string; the table form adds keys.</p>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[tools]</span>
@@ -304,8 +305,8 @@
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[env]</span>
 <span class="n">EDITOR</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"nvim"</span>
 <span class="n">PYTHONPYCACHEPREFIX</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/.cache/python"</span><span class="w">               </span><span class="c1"># a leading ~/ is expanded</span></code></pre></figure>
-<p>Values are literal strings. A leading <code>~/</code> is expanded. <code>PATH</code> is not allowed: commands reach the <code>PATH</code> through tools.</p>
-<p>In a project the variables are set for the shell or command <code>grip</code> starts. At home, <code>grip apply</code> writes them to <code>current/session/env.sh</code> and <code>env.fish</code> in the <a href="#state">state directory</a>, for your shell profile to source.</p>
+<p>Values are literal strings (a leading <code>~/</code> is expanded), typed tool paths <code>{ tool = "NAME" [, path = "GLOB"] }</code>, or non-empty colon-joined lists <code>[...]</code> mixing strings, <code>~/…</code> paths, and tool paths. <code>PATH</code> is not allowed (<code>E0123</code>): commands reach <code>PATH</code> through tools.</p>
+<p>In a project the variables are set for the shell or command <code>grip</code> starts, resolving tool paths to concrete store/prefix paths. At home, <code>grip apply</code> writes them to <code>current/session/env.sh</code> and <code>env.fish</code> in the <a href="#state">state directory</a>, routing tool-path values through <code>current/tools/NAME</code> so already-sourced shells follow <code>apply</code> and <code>rollback</code>.</p>
 <h2 id="environments">Environments</h2>
 <p>An environment is what <code>shell</code>, <code>run</code> and <code>apply</code> act on. The default environment is the top-level tables. A named environment is the default plus its own additions:</p>
 <figure class="code"><figcaption>gripsack.toml</figcaption><pre tabindex="0" role="region" aria-label="gripsack.toml"><code class="language-toml"><span class="k">[environments.cpp.tools]</span><span class="w">                    </span><span class="c1"># grip shell -e cpp</span>
@@ -546,18 +547,18 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 </tr>
 <tr>
 <td><code>{ link = "PATH" }</code>, <code>{ copy = "PATH" }</code>, <code>{ block = "PATH" }</code></td>
-<td>The same, from a file or tree elsewhere in the workspace. Trees take <code>exclude = ["GLOB"]</code></td>
+<td>The same, from a file or tree elsewhere in the workspace. Trees take <code>exclude = ["GLOB"]</code>, unioned with shared <code>[files] exclude = ["GLOB"]</code></td>
 <td>Sources outside <code>home/</code>, destinations outside <code>~</code></td>
 </tr>
 <tr>
 <td><code>{ link = "DIR/", whole = true }</code></td>
-<td>One read-only symlink to a whole workspace directory tree in the store (optional <code>exclude = ["GLOB"]</code>; upgrades state <code>format</code> to <code>2</code>)</td>
+<td>One read-only symlink to a whole workspace directory tree in the store (optional <code>exclude = ["GLOB"]</code>, unioned with <code>[files] exclude</code>; upgrades state <code>format</code> to <code>2</code>)</td>
 <td>Plugin directories or script bundles whose sibling files must stay together</td>
 </tr>
 <tr>
-<td><code>{ tool = "NAME" }</code>, optionally with <code>path = "GLOB"</code></td>
-<td>A link to a tool's tree, or to the one file or directory the glob matches</td>
-<td>Plugins and libraries</td>
+<td><code>{ tool = "NAME" }</code>, optionally <code>path = "GLOB"</code>, <code>as = "copy"</code>, <code>exclude = ["GLOB"]</code></td>
+<td>A link (<code>as = "link"</code>, default) or managed copy (<code>as = "copy"</code>) of a tool's tree or the single entry <code>path</code> matches</td>
+<td>Plugins, libraries, and tool files whose directory a consumer writes beside</td>
 </tr>
 <tr>
 <td><code>{ symlink = "/PATH" }</code></td>
@@ -859,6 +860,21 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 <td>1.0.0</td>
 </tr>
 <tr>
+<td><code>grip add SPEC… [-e ENV] [--name NAME]</code></td>
+<td>Add or re-pin tools in <code>[tools]</code> or <code>[environments.ENV.tools]</code> without re-serialising <code>gripsack.toml</code>, complete the lock, and verify <code>{ tool, path }</code> references</td>
+<td>1.6.0</td>
+</tr>
+<tr>
+<td><code>grip remove NAME…</code></td>
+<td>Remove tool declarations and lock blocks, refusing tools still referenced by <code>[files]</code>, <code>[env]</code>, <code>[hooks]</code>, or launchers</td>
+<td>1.6.0</td>
+</tr>
+<tr>
+<td><code>grip adopt PATH [--copy] [-e ENV]</code></td>
+<td>Copy regular home files into <code>home/</code> (or <code>home.ENV/</code>), adding <code>"~/P" = "copy"</code> with <code>--copy</code>, without modifying <code>$HOME</code> or <code>$GRIPSACK_HOME</code></td>
+<td>1.6.0</td>
+</tr>
+<tr>
 <td><code>grip env [-e ENV] [--shell SHELL] [--json]</code></td>
 <td>Print the environment for <code>eval</code> / <code>source</code> (<code>sh</code> or <code>fish</code>, read-only), or inspect <code>id</code>, <code>prepared</code> and <code>commands</code> as JSON</td>
 <td>1.5.0</td>
@@ -867,21 +883,6 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 <td><code>grip hook SHELL</code></td>
 <td>Shell activation (<code>bash</code>, <code>zsh</code> or <code>fish</code>): source home <code>[env]</code>, append <code>~/.local/bin</code> if absent, and switch prepared environments on <code>cd</code></td>
 <td>1.5.0</td>
-</tr>
-<tr>
-<td><code>grip add SPEC… [-e ENV]</code></td>
-<td>Add tools to the file and the lock: <code>grip add github:sharkdp/bat</code></td>
-<td>Reserved (<code>E0701</code>)</td>
-</tr>
-<tr>
-<td><code>grip remove NAME…</code></td>
-<td>Remove tools from the file and the lock</td>
-<td>Reserved (<code>E0701</code>)</td>
-</tr>
-<tr>
-<td><code>grip adopt PATH</code></td>
-<td>Bring an existing file of your home into <code>home/</code> and take it over</td>
-<td>Reserved (<code>E0701</code>)</td>
 </tr>
 <tr>
 <td><code>grip status</code>, per destination</td>
@@ -1088,7 +1089,7 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
   </nav>
-  <p>Gripsack 1.5 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+  <p>Gripsack 1.6 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
 </footer>
 </body>
 </html>
