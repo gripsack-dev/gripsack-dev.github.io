@@ -4,7 +4,7 @@
 The theme switch and the install command's copy button are progressive
 enhancements. Without JavaScript, pages follow the system setting.
 
-    uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v1.4.0
+    uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v1.5.0
     python3 -m http.server 8000 --directory public
     python3 website/publish.py
 
@@ -62,7 +62,7 @@ from pygments.lexers import get_lexer_by_name
 SRC = Path(__file__).resolve().parent
 OUT = SRC.parent / "public"
 EXAMPLES = SRC / "examples"
-DOCUMENTS = "1.4"
+DOCUMENTS = "1.5"
 SITE = "https://gripsack.dev"
 REPO = "https://github.com/gripsack-dev/gripsack"
 WIKI = f"{REPO}/wiki"
@@ -83,7 +83,7 @@ PAGES = {
 LANGUAGES = {".toml": "toml", ".lock": "toml", ".sh": "bash", ".bash": "bash", ".bashrc": "bash",
              ".yaml": "yaml", ".service": "systemd", ".timer": "systemd", ".py": "python", "justfile": "make"}
 # The top-level names of gripsack.toml and gripsack.lock in 1.0; anything else in an example is a mistake.
-TABLES = {".toml": {"tools", "env", "environments", "files", "hooks", "home", "mirrors", "defaults"},
+TABLES = {".toml": {"name", "tools", "env", "environments", "files", "hooks", "home", "mirrors", "defaults"},
           ".lock": {"version", "tool"}}
 # Where the walkthrough keeps each example workspace; shown in front of its files' captions.
 WORKSPACES = {"dotfiles": "~/dotfiles/", "machines": "~/dotfiles/", "project": "~/src/api/"}

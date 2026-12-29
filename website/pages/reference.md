@@ -52,7 +52,7 @@ A tool is a name and a source. The short form is one string; the table form adds
 |---|---|---|
 | `version` | Limits what the lock may hold. `"14"` matches `14.1.1` and `v14.1.1`. Conda also takes `">=3.12,<3.14"` | Any version |
 | `asset` | GitHub: the release file, as an exact name or a glob. It must match exactly one | [Chosen for you](#choosing-a-release-file) |
-| `bin` | Commands to expose: names, or `{ name = "path" }` for an alias. `[]` exposes none | Found in the tool |
+| `bin` | Commands to expose: names, `{ name = "path" }` for an alias, or `{ name = { run = [PROGRAM, ARG, …] } }` for a command launcher (`{ path [, tool] [, prefix] }`, `{ home [, prefix] }`, or literal words). `[]` exposes none | Found in the tool |
 | `with` | Conda: further match specifications, solved into the same prefix | None |
 | `channels` | Conda: channels in priority order | `["conda-forge"]` |
 | `host` | GitHub: a GitHub Enterprise Server, as a bare host name such as `"ghe.corp.example"`. Never a token: see [the network](#the-network) | github.com |
@@ -139,18 +139,20 @@ grip run -e cpp -- cmake -B build
 | `extends = ["A", "B"]` in `[environments.NAME]` | NAME also has everything the environments A and B have. See [Layers](#layers) |
 | `glibc = "2.39"` in `[environments.NAME]` | The glibc of the machines that apply NAME. See [Choosing a release file](#choosing-a-release-file) |
 | `bin = "DIR"` in `[environments.NAME]` | Home only. Where NAME's commands are linked instead of `~/.local/bin`. See [Home settings](#home-settings) |
+| `activate_in = ["DIR", …]` in `[environments.NAME]` | Home only. Directories (that are not projects) where `grip hook` and `grip env` activate NAME; longest matching prefix wins |
 | A directory `home.NAME/` beside `home/` | Home only. [Files laid over `home/`](#files) when NAME is applied |
 
 The name `default` is reserved. It means the top-level tables, as in `grip apply default` and `-e default`, and `[environments.default]` is an error.
 
-`grip shell` and `grip run` tell the process they start where it is:
+`grip shell`, `grip run` and `grip env` tell the process where it is:
 
 | Variable | Value |
 |---|---|
-| `GRIPSACK_SHELL` | The environment's name: `default`, or `cpp` after `-e cpp`. In a project the project directory's name comes first: `api`, or `api:cpp` |
+| `GRIPSACK_SHELL` | The environment's name: `default`, or `cpp` after `-e cpp`. In a project, top-level `name` (if declared) or the project directory's name comes first: `api`, or `api:cpp` |
 | `GRIPSACK_ROOT` | The root of the workspace |
+| `GRIPSACK_ENV_ID` | Versioned opaque identity (`1-` + 16 hex digits) of the managed environment's commands, trees, `path:` directories and `[env]` variables. Key build trees with `cmake -B build/$GRIPSACK_ENV_ID` (does not cover caller `PATH`, host libraries, or live bytes inside a `path:` tool) |
 
-A `grip shell` inside another replaces both. Gripsack does not change your prompt. Show the variable with the prompt's own means, such as Starship's `env_var` module:
+A `grip shell` inside another replaces them. Gripsack does not change your prompt. Show the variable with the prompt's own means, such as Starship's `env_var` module:
 
 {{file dotfiles/home/.config/starship.toml}}
 
@@ -219,6 +221,7 @@ The key is the destination, `~/…` or an absolute path, so TOML itself rejects 
 | `"copy"` | A real file. Later edits are detected and kept | Files the application rewrites |
 | `"block"` | One marked section of a file that others also write | `~/.bashrc`, `~/.profile` |
 | `{ link = "PATH" }`, `{ copy = "PATH" }`, `{ block = "PATH" }` | The same, from a file or tree elsewhere in the workspace. Trees take `exclude = ["GLOB"]` | Sources outside `home/`, destinations outside `~` |
+| `{ link = "DIR/", whole = true }` | One read-only symlink to a whole workspace directory tree in the store (optional `exclude = ["GLOB"]`; upgrades state `format` to `2`) | Plugin directories or script bundles whose sibling files must stay together |
 | `{ tool = "NAME" }`, optionally with `path = "GLOB"` | A link to a tool's tree, or to the one file or directory the glob matches | Plugins and libraries |
 | `{ symlink = "/PATH" }` | A link to an absolute path Gripsack does not manage. The target is never read and may be missing; `grip doctor` warns when it is (`W0517`). A target inside the state directory, or the link itself, is refused (`E0516`) | A vendor's program, such as `/opt/corp/bin/clangd` |
 
@@ -330,7 +333,7 @@ Names and meanings are fixed from 1.0.0. Later releases only add to this table.
 | `grip lock [--check]` | Complete the lock | 1.0.0 |
 | `grip update [NAME…] [--check]` | Move pins to newer versions | 1.0.0 |
 | `grip sync [-e ENV]` | Fetch and unpack what the environment needs | 1.0.0 |
-| `grip run [-e ENV] [--] COMMAND…` | Run one command in the environment | 1.0.0 |
+| `grip run [-e ENV] [--declared] [--] COMMAND…` | Run one command in the environment; `--declared` refuses any command not declared by the environment (`E0406`) | 1.0.0 |
 | `grip shell [-e ENV]` | Open `$SHELL` in the environment | 1.0.0 |
 | `grip plan [ENV] [--check]` | List the change an apply would make in your home directory. ENV is a name or `default`. With `--check`, exit 1 unless an apply would do nothing | 1.0.0 |
 | `grip apply [ENV] [--take-over [PATH…]]` | Make that change, as a new generation | 1.0.0 |
@@ -340,11 +343,11 @@ Names and meanings are fixed from 1.0.0. Later releases only add to this table.
 | `grip gc [--dry-run] [--keep N]` | Delete what nothing kept needs | 1.0.0 |
 | `grip doctor [--store] [--repair]` | Check the installation. `--store` re-hashes the store, `--repair` drops what is corrupt | 1.0.0 |
 | `grip self-update [--check]` | Replace `grip` with the latest release | 1.0.0 |
+| `grip env [-e ENV] [--shell SHELL] [--json]` | Print the environment for `eval` / `source` (`sh` or `fish`, read-only), or inspect `id`, `prepared` and `commands` as JSON | 1.5.0 |
+| `grip hook SHELL` | Shell activation (`bash`, `zsh` or `fish`): source home `[env]`, append `~/.local/bin` if absent, and switch prepared environments on `cd` | 1.5.0 |
 | `grip add SPEC… [-e ENV]` | Add tools to the file and the lock: `grip add github:sharkdp/bat` | Reserved (`E0701`) |
 | `grip remove NAME…` | Remove tools from the file and the lock | Reserved (`E0701`) |
 | `grip adopt PATH` | Bring an existing file of your home into `home/` and take it over | Reserved (`E0701`) |
-| `grip env [-e ENV]` | Print the environment, for `eval` and `.envrc` | Reserved (`E0701`) |
-| `grip hook SHELL` | Shell activation: switch the project environment on `cd`, in bash, zsh and fish | Reserved (`E0701`) |
 | `grip status`, per destination | Which deployed files have drifted | Planned |
 
 | Option | Meaning |
@@ -354,11 +357,11 @@ Names and meanings are fixed from 1.0.0. Later releases only add to this table.
 | `--locked` | Fail instead of changing the lock |
 | `--yes` | Answer confirmations, for scripts and CI |
 | `--verbose` | Write progress to stderr also when it is not a terminal |
-| `--json` | Machine-readable output, on `check` and `plan` |
+| `--json` | Machine-readable output, on `check`, `plan` and `env` |
 
 Exit status: 0 success, 1 a `--check` found a difference, 2 error, 3 generation committed and converged, but one or more hooks failed.
 
-Shell activation, when it arrives, is one line in your shell profile: `eval "$(grip hook bash)"`. It will only ever activate an environment you have already prepared yourself with `grip sync`, `run` or `shell`: entering a directory is never enough to run a stranger's binaries.
+**Shell activation and direnv.** Add one line to your shell profile — `eval "$(grip hook bash)"`, `eval "$(grip hook zsh)"`, or `grip hook fish | source` — to source home `[env]`, append `~/.local/bin` to `PATH` only if absent, and activate prepared project or `activate_in` environments on `cd` with exact variable and `PATH` restoration on leaving. Entering a directory never fetches or runs anything: an unprepared project prints one line to stderr and changes nothing. With `direnv`, put `use_gripsack() { watch_file gripsack.toml gripsack.lock; eval "$(grip env ${1:+-e "$1"})"; }` in `~/.config/direnv/lib/gripsack.sh` and write `use gripsack` (or `use gripsack cpp`) in `.envrc`.
 
 ## How apply works
 
@@ -398,7 +401,7 @@ Everything Gripsack keeps is under `~/.local/share/gripsack`. `GRIPSACK_HOME` mo
 | `current` | A link to one generation. Links in your home directory point through it |
 | `pending` | The generation being left while an apply is unfinished |
 | `roots/` | What running shells and known projects still need, read by `grip gc` |
-| `format` | `1`. State from before 1.0 is refused with one message: move the directory away and apply again |
+| `format` | `1` (or `2` once a generation uses a whole-directory link). State from before 1.0 is refused with one message: move the directory away and apply again |
 
 Deleting the state directory loses the rollback history and the displaced files, and nothing else. Tools come back from the lock, files from the workspace. Do not delete parts of it by hand: `grip gc` reclaims space.
 
