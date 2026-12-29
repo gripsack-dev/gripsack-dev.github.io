@@ -4,7 +4,7 @@
 The theme switch and the install command's copy button are progressive
 enhancements. Without JavaScript, pages follow the system setting.
 
-    uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v1.6.0
+    uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v1.7.0
     python3 -m http.server 8000 --directory public
     python3 website/publish.py
 
@@ -62,7 +62,7 @@ from pygments.lexers import get_lexer_by_name
 SRC = Path(__file__).resolve().parent
 OUT = SRC.parent / "public"
 EXAMPLES = SRC / "examples"
-DOCUMENTS = "1.6"
+DOCUMENTS = "1.7"
 SITE = "https://gripsack.dev"
 REPO = "https://github.com/gripsack-dev/gripsack"
 WIKI = f"{REPO}/wiki"

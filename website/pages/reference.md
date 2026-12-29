@@ -322,7 +322,7 @@ Download, archive and concurrency limits are not in the file, because a cloned p
 | Any command that needs the lock | Completes it first, as `cargo build` does |
 | `--locked` on any command | Makes a lock that needs completing an error. For CI |
 | `grip update [NAME…]` | Moves every pin, or the named ones, and prints `name old → new` |
-| `grip update --check` | Reports what would move. Exits 1 if anything would |
+| `grip update --check` | Reports what would move and which `github:` tools the file holds back behind a newer stable release. Exits 1 if anything would move |
 
 ## Commands
 
@@ -337,20 +337,19 @@ Names and meanings are fixed from 1.0.0. Later releases only add to this table.
 | `grip sync [-e ENV]` | Fetch and unpack what the environment needs | 1.0.0 |
 | `grip run [-e ENV] [--declared] [--] COMMAND…` | Run one command in the environment; `--declared` refuses any command not declared by the environment (`E0406`) | 1.0.0 |
 | `grip shell [-e ENV]` | Open `$SHELL` in the environment | 1.0.0 |
-| `grip plan [ENV] [--check]` | List the change an apply would make in your home directory. ENV is a name or `default`. With `--check`, exit 1 unless an apply would do nothing | 1.0.0 |
+| `grip plan [ENV] [--check] [--rollback [N]]` | List the change an apply would make in your home directory, and why a new generation would be made. ENV is a name or `default`. With `--check`, exit 1 unless an apply would do nothing. With `--rollback [N]`, preview rolling back to the previous or Nth retained generation without needing a workspace checkout | 1.0.0 |
 | `grip apply [ENV] [--take-over [PATH…]]` | Make that change, as a new generation | 1.0.0 |
 | `grip rollback [N]` | Return to the previous generation, or to generation N | 1.0.0 |
 | `grip generations` | List the generations kept | 1.0.0 |
-| `grip status [PATH]` | The home generation and the lock at a glance. With a path, who owns it | 1.0.0 |
-| `grip gc [--dry-run] [--keep N]` | Delete what nothing kept needs | 1.0.0 |
-| `grip doctor [--store] [--repair]` | Check the installation. `--store` re-hashes the store, `--repair` drops what is corrupt | 1.0.0 |
+| `grip status [PATH]` | The home generation, lock summary, and any drifted, foreign or best-effort destinations with remedies. With a path, who owns it | 1.0.0 |
+| `grip gc [--dry-run] [--keep N]` | Delete what nothing kept needs; `--dry-run` also summarises what stays and why, by root | 1.0.0 |
+| `grip doctor [--store] [--repair]` | Check the installation. `--store` re-hashes the store including recorded Conda prefixes, `--repair` exchanges deployed trees/prefixes from verified sources and drops other corrupt objects | 1.0.0 |
 | `grip self-update [--check]` | Replace `grip` with the latest release | 1.0.0 |
 | `grip add SPEC… [-e ENV] [--name NAME]` | Add or re-pin tools in `[tools]` or `[environments.ENV.tools]` without re-serialising `gripsack.toml`, complete the lock, and verify `{ tool, path }` references | 1.6.0 |
 | `grip remove NAME…` | Remove tool declarations and lock blocks, refusing tools still referenced by `[files]`, `[env]`, `[hooks]`, or launchers | 1.6.0 |
 | `grip adopt PATH [--copy] [-e ENV]` | Copy regular home files into `home/` (or `home.ENV/`), adding `"~/P" = "copy"` with `--copy`, without modifying `$HOME` or `$GRIPSACK_HOME` | 1.6.0 |
 | `grip env [-e ENV] [--shell SHELL] [--json]` | Print the environment for `eval` / `source` (`sh` or `fish`, read-only), or inspect `id`, `prepared` and `commands` as JSON | 1.5.0 |
 | `grip hook SHELL` | Shell activation (`bash`, `zsh` or `fish`): source home `[env]`, append `~/.local/bin` if absent, and switch prepared environments on `cd` | 1.5.0 |
-| `grip status`, per destination | Which deployed files have drifted | Planned |
 
 | Option | Meaning |
 |---|---|
@@ -359,7 +358,7 @@ Names and meanings are fixed from 1.0.0. Later releases only add to this table.
 | `--locked` | Fail instead of changing the lock |
 | `--yes` | Answer confirmations, for scripts and CI |
 | `--verbose` | Write progress to stderr also when it is not a terminal |
-| `--json` | Machine-readable output, on `check`, `plan` and `env` |
+| `--json` | Machine-readable output, on `check`, `lock`, `update`, `sync`, `plan`, `apply`, `rollback`, `generations`, `status`, `gc`, `doctor` and `env` |
 
 Exit status: 0 success, 1 a `--check` found a difference, 2 error, 3 generation committed and converged, but one or more hooks failed.
 
