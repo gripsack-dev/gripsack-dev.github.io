@@ -5,7 +5,7 @@ One walk from nothing to a home directory you can roll back, a project anyone ca
 ## Install
 
 {{#development}}
-Gripsack 1.1 is not released yet. The installer below installs {{released}}, which does everything on this page except what is marked *1.1*.
+Gripsack {{version}} is not released yet. The installer below installs {{released}}.
 {{/development}}
 
 ```sh
@@ -102,7 +102,7 @@ Here `home/.bashrc` holds only the lines Gripsack should own. The rest of your `
 
 {{file dotfiles/home/.bashrc}}
 
-The second line is how the variables of `[env]` reach your shell. (From 1.2, one line of shell activation does this for you.)
+The second line is how the variables of `[env]` reach your shell.
 
 If you already have a `~/.config/git/config`, copy it into `home/.config/git/` now. A file that already has the same content as its source is simply taken into management, and nothing is overwritten.
 
@@ -206,7 +206,7 @@ Files
   use the source  grip apply --take-over ~/.config/starship.toml
 ```
 
-With `--take-over` the file from your repository wins, and your old version is not deleted: Gripsack keeps it, and puts it back if you roll back past this point or stop managing the path. (From 1.1, `grip adopt PATH` does the `cp` for you.)
+With `--take-over` the file from your repository wins, and your old version is not deleted: Gripsack keeps it, and puts it back if you roll back past this point or stop managing the path.
 
 The same care applies later. If you edit a `copy` after it was deployed, apply and rollback leave your edit alone and tell you. Keep a backup of anything irreplaceable while you are getting started all the same. Gripsack is alpha software.
 
@@ -314,7 +314,7 @@ curl -fsSL https://raw.githubusercontent.com/YOU/dotfiles/main/install.sh | sh -
 
 - **One lock.** `gripsack.lock` pins every tool of the file, so all machines get the same bytes, and each fetches only what its layers use.
 - **Mirrors.** A mirror changes where a download comes from, at fetch time only. The mirrors of the environment you applied serve everything `grip` fetches on that machine, projects included. The lock keeps the upstream URL and the digest, so a mirror can never change what you get. Tools with a registry of their own (uv, pip, npm, cargo) are pointed at a corporate index by their own configuration, an ordinary dotfile such as `home.work/.config/uv/uv.toml`.
-- **Old machines.** One lock serves a new laptop and an old VM. `glibc = "2.28"` on the VM (1.1) locks every tool the VM has for its glibc, while the tools only the laptop has stay free to need more. `grip check` on the laptop already names a tool the VM could not run.
+- **Old machines.** One lock serves a new laptop and an old VM. `glibc = "2.28"` on the VM locks every tool the VM has for its glibc, while the tools only the laptop has stay free to need more. `grip check` on the laptop already names a tool the VM could not run.
 - **Secrets** stay outside. The `secrets` hook above asks `age`, `sops`, `pass` or a vault and writes the file itself.
 
 The [Multiple machines]({{wiki}}/Multiple-machines) guide on the wiki covers each of these in full, with corporate networks and machines that are rebuilt every week.
