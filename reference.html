@@ -214,7 +214,7 @@
 </tr>
 <tr>
 <td><code>bin</code></td>
-<td>Commands to expose: names, or <code>{ name = "path" }</code> for an alias. <code>[]</code> exposes none</td>
+<td>Commands to expose: names, <code>{ name = "path" }</code> for an alias, or <code>{ name = { run = [PROGRAM, ARG, …] } }</code> for a command launcher (<code>{ path [, tool] [, prefix] }</code>, <code>{ home [, prefix] }</code>, or literal words). <code>[]</code> exposes none</td>
 <td>Found in the tool</td>
 </tr>
 <tr>
@@ -355,13 +355,17 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <td>Home only. Where NAME's commands are linked instead of <code>~/.local/bin</code>. See <a href="#home-settings">Home settings</a></td>
 </tr>
 <tr>
+<td><code>activate_in = ["DIR", …]</code> in <code>[environments.NAME]</code></td>
+<td>Home only. Directories (that are not projects) where <code>grip hook</code> and <code>grip env</code> activate NAME; longest matching prefix wins</td>
+</tr>
+<tr>
 <td>A directory <code>home.NAME/</code> beside <code>home/</code></td>
 <td>Home only. <a href="#files">Files laid over <code>home/</code></a> when NAME is applied</td>
 </tr>
 </tbody>
 </table></div>
 <p>The name <code>default</code> is reserved. It means the top-level tables, as in <code>grip apply default</code> and <code>-e default</code>, and <code>[environments.default]</code> is an error.</p>
-<p><code>grip shell</code> and <code>grip run</code> tell the process they start where it is:</p>
+<p><code>grip shell</code>, <code>grip run</code> and <code>grip env</code> tell the process where it is:</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -372,15 +376,19 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <tbody>
 <tr>
 <td><code>GRIPSACK_SHELL</code></td>
-<td>The environment's name: <code>default</code>, or <code>cpp</code> after <code>-e cpp</code>. In a project the project directory's name comes first: <code>api</code>, or <code>api:cpp</code></td>
+<td>The environment's name: <code>default</code>, or <code>cpp</code> after <code>-e cpp</code>. In a project, top-level <code>name</code> (if declared) or the project directory's name comes first: <code>api</code>, or <code>api:cpp</code></td>
 </tr>
 <tr>
 <td><code>GRIPSACK_ROOT</code></td>
 <td>The root of the workspace</td>
 </tr>
+<tr>
+<td><code>GRIPSACK_ENV_ID</code></td>
+<td>Versioned opaque identity (<code>1-</code> + 16 hex digits) of the managed environment's commands, trees, <code>path:</code> directories and <code>[env]</code> variables. Key build trees with <code>cmake -B build/$GRIPSACK_ENV_ID</code> (does not cover caller <code>PATH</code>, host libraries, or live bytes inside a <code>path:</code> tool)</td>
+</tr>
 </tbody>
 </table></div>
-<p>A <code>grip shell</code> inside another replaces both. Gripsack does not change your prompt. Show the variable with the prompt's own means, such as Starship's <code>env_var</code> module:</p>
+<p>A <code>grip shell</code> inside another replaces them. Gripsack does not change your prompt. Show the variable with the prompt's own means, such as Starship's <code>env_var</code> module:</p>
 <figure class="code"><figcaption>~/dotfiles/home/.config/starship.toml</figcaption><pre tabindex="0" role="region" aria-label="~/dotfiles/home/.config/starship.toml"><code class="language-toml"><span class="k">[env_var.GRIPSACK_SHELL]</span>
 <span class="n">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"[🎒 $env_value]($style) "</span>
 <span class="n">style</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s2">"bold green"</span></code></pre></figure>
@@ -540,6 +548,11 @@ grip<span class="w"> </span>run<span class="w"> </span>-e<span class="w"> </span
 <td><code>{ link = "PATH" }</code>, <code>{ copy = "PATH" }</code>, <code>{ block = "PATH" }</code></td>
 <td>The same, from a file or tree elsewhere in the workspace. Trees take <code>exclude = ["GLOB"]</code></td>
 <td>Sources outside <code>home/</code>, destinations outside <code>~</code></td>
+</tr>
+<tr>
+<td><code>{ link = "DIR/", whole = true }</code></td>
+<td>One read-only symlink to a whole workspace directory tree in the store (optional <code>exclude = ["GLOB"]</code>; upgrades state <code>format</code> to <code>2</code>)</td>
+<td>Plugin directories or script bundles whose sibling files must stay together</td>
 </tr>
 <tr>
 <td><code>{ tool = "NAME" }</code>, optionally with <code>path = "GLOB"</code></td>
@@ -796,8 +809,8 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 <td>1.0.0</td>
 </tr>
 <tr>
-<td><code>grip run [-e ENV] [--] COMMAND…</code></td>
-<td>Run one command in the environment</td>
+<td><code>grip run [-e ENV] [--declared] [--] COMMAND…</code></td>
+<td>Run one command in the environment; <code>--declared</code> refuses any command not declared by the environment (<code>E0406</code>)</td>
 <td>1.0.0</td>
 </tr>
 <tr>
@@ -846,6 +859,16 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 <td>1.0.0</td>
 </tr>
 <tr>
+<td><code>grip env [-e ENV] [--shell SHELL] [--json]</code></td>
+<td>Print the environment for <code>eval</code> / <code>source</code> (<code>sh</code> or <code>fish</code>, read-only), or inspect <code>id</code>, <code>prepared</code> and <code>commands</code> as JSON</td>
+<td>1.5.0</td>
+</tr>
+<tr>
+<td><code>grip hook SHELL</code></td>
+<td>Shell activation (<code>bash</code>, <code>zsh</code> or <code>fish</code>): source home <code>[env]</code>, append <code>~/.local/bin</code> if absent, and switch prepared environments on <code>cd</code></td>
+<td>1.5.0</td>
+</tr>
+<tr>
 <td><code>grip add SPEC… [-e ENV]</code></td>
 <td>Add tools to the file and the lock: <code>grip add github:sharkdp/bat</code></td>
 <td>Reserved (<code>E0701</code>)</td>
@@ -858,16 +881,6 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 <tr>
 <td><code>grip adopt PATH</code></td>
 <td>Bring an existing file of your home into <code>home/</code> and take it over</td>
-<td>Reserved (<code>E0701</code>)</td>
-</tr>
-<tr>
-<td><code>grip env [-e ENV]</code></td>
-<td>Print the environment, for <code>eval</code> and <code>.envrc</code></td>
-<td>Reserved (<code>E0701</code>)</td>
-</tr>
-<tr>
-<td><code>grip hook SHELL</code></td>
-<td>Shell activation: switch the project environment on <code>cd</code>, in bash, zsh and fish</td>
 <td>Reserved (<code>E0701</code>)</td>
 </tr>
 <tr>
@@ -907,12 +920,12 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 </tr>
 <tr>
 <td><code>--json</code></td>
-<td>Machine-readable output, on <code>check</code> and <code>plan</code></td>
+<td>Machine-readable output, on <code>check</code>, <code>plan</code> and <code>env</code></td>
 </tr>
 </tbody>
 </table></div>
 <p>Exit status: 0 success, 1 a <code>--check</code> found a difference, 2 error, 3 generation committed and converged, but one or more hooks failed.</p>
-<p>Shell activation, when it arrives, is one line in your shell profile: <code>eval "$(grip hook bash)"</code>. It will only ever activate an environment you have already prepared yourself with <code>grip sync</code>, <code>run</code> or <code>shell</code>: entering a directory is never enough to run a stranger's binaries.</p>
+<p><strong>Shell activation and direnv.</strong> Add one line to your shell profile — <code>eval "$(grip hook bash)"</code>, <code>eval "$(grip hook zsh)"</code>, or <code>grip hook fish | source</code> — to source home <code>[env]</code>, append <code>~/.local/bin</code> to <code>PATH</code> only if absent, and activate prepared project or <code>activate_in</code> environments on <code>cd</code> with exact variable and <code>PATH</code> restoration on leaving. Entering a directory never fetches or runs anything: an unprepared project prints one line to stderr and changes nothing. With <code>direnv</code>, put <code>use_gripsack() { watch_file gripsack.toml gripsack.lock; eval "$(grip env ${1:+-e "$1"})"; }</code> in <code>~/.config/direnv/lib/gripsack.sh</code> and write <code>use gripsack</code> (or <code>use gripsack cpp</code>) in <code>.envrc</code>.</p>
 <h2 id="how-apply-works">How apply works</h2>
 <p>Deployment is a store, one pointer and a small rule.</p>
 <ol>
@@ -997,7 +1010,7 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 </tr>
 <tr>
 <td><code>format</code></td>
-<td><code>1</code>. State from before 1.0 is refused with one message: move the directory away and apply again</td>
+<td><code>1</code> (or <code>2</code> once a generation uses a whole-directory link). State from before 1.0 is refused with one message: move the directory away and apply again</td>
 </tr>
 </tbody>
 </table></div>
@@ -1075,7 +1088,7 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
   </nav>
-  <p>Gripsack 1.4 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+  <p>Gripsack 1.5 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
 </footer>
 </body>
 </html>
