@@ -769,7 +769,7 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 </tr>
 <tr>
 <td><code>grip update --check</code></td>
-<td>Reports what would move. Exits 1 if anything would</td>
+<td>Reports what would move and which <code>github:</code> tools the file holds back behind a newer stable release. Exits 1 if anything would move</td>
 </tr>
 </tbody>
 </table></div>
@@ -820,8 +820,8 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 <td>1.0.0</td>
 </tr>
 <tr>
-<td><code>grip plan [ENV] [--check]</code></td>
-<td>List the change an apply would make in your home directory. ENV is a name or <code>default</code>. With <code>--check</code>, exit 1 unless an apply would do nothing</td>
+<td><code>grip plan [ENV] [--check] [--rollback [N]]</code></td>
+<td>List the change an apply would make in your home directory, and why a new generation would be made. ENV is a name or <code>default</code>. With <code>--check</code>, exit 1 unless an apply would do nothing. With <code>--rollback [N]</code>, preview rolling back to the previous or Nth retained generation without needing a workspace checkout</td>
 <td>1.0.0</td>
 </tr>
 <tr>
@@ -841,17 +841,17 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 </tr>
 <tr>
 <td><code>grip status [PATH]</code></td>
-<td>The home generation and the lock at a glance. With a path, who owns it</td>
+<td>The home generation, lock summary, and any drifted, foreign or best-effort destinations with remedies. With a path, who owns it</td>
 <td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip gc [--dry-run] [--keep N]</code></td>
-<td>Delete what nothing kept needs</td>
+<td>Delete what nothing kept needs; <code>--dry-run</code> also summarises what stays and why, by root</td>
 <td>1.0.0</td>
 </tr>
 <tr>
 <td><code>grip doctor [--store] [--repair]</code></td>
-<td>Check the installation. <code>--store</code> re-hashes the store, <code>--repair</code> drops what is corrupt</td>
+<td>Check the installation. <code>--store</code> re-hashes the store including recorded Conda prefixes, <code>--repair</code> exchanges deployed trees/prefixes from verified sources and drops other corrupt objects</td>
 <td>1.0.0</td>
 </tr>
 <tr>
@@ -883,11 +883,6 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 <td><code>grip hook SHELL</code></td>
 <td>Shell activation (<code>bash</code>, <code>zsh</code> or <code>fish</code>): source home <code>[env]</code>, append <code>~/.local/bin</code> if absent, and switch prepared environments on <code>cd</code></td>
 <td>1.5.0</td>
-</tr>
-<tr>
-<td><code>grip status</code>, per destination</td>
-<td>Which deployed files have drifted</td>
-<td>Planned</td>
 </tr>
 </tbody>
 </table></div>
@@ -921,7 +916,7 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
 </tr>
 <tr>
 <td><code>--json</code></td>
-<td>Machine-readable output, on <code>check</code>, <code>plan</code> and <code>env</code></td>
+<td>Machine-readable output, on <code>check</code>, <code>lock</code>, <code>update</code>, <code>sync</code>, <code>plan</code>, <code>apply</code>, <code>rollback</code>, <code>generations</code>, <code>status</code>, <code>gc</code>, <code>doctor</code> and <code>env</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -1089,7 +1084,7 @@ grip<span class="w"> </span>run<span class="w"> </span>--<span class="w"> </span
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Guarantees">Guarantees</a>
     <a href="https://github.com/gripsack-dev/gripsack/wiki/Design-history">Design history</a>
   </nav>
-  <p>Gripsack 1.6 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
+  <p>Gripsack 1.7 · MIT · <a href="https://github.com/gripsack-dev/gripsack">gripsack-dev/gripsack</a> · © 2026 <a href="https://github.com/tknawara">Tarek Nawara</a></p>
 </footer>
 </body>
 </html>
