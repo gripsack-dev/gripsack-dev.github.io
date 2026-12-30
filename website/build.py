@@ -4,7 +4,7 @@
 The theme switch and the install command's copy button are progressive
 enhancements. Without JavaScript, pages follow the system setting.
 
-    uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v1.7.0
+    uv run --with markdown --with pygments python website/build.py --core ../gripsack --core-ref core-v1.7.1
     python3 -m http.server 8000 --directory public
     python3 website/publish.py
 
